@@ -1,0 +1,14 @@
+# Ignoruj folder Builds 
+Builds/
+
+# Ignoruj pliki tymczasowe Visual Studio 
+.vs/
+out/
+*.ipch
+*.obj
+*.pdb
+*.ilk
+
+# Ignoruj ustawienia użytkownika
+*.user
+*.suo
