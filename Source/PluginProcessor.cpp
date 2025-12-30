@@ -24,23 +24,23 @@ UnrealAutotuneAudioProcessor::UnrealAutotuneAudioProcessor()
 {
     // --- SMOKE TEST GPU START ---
     try {
-        // 1. Inicjalizacja œrodowiska
+        // 1. Inicjalizacja Å“rodowiska
         ortEnv = std::make_unique<Ort::Env>(ORT_LOGGING_LEVEL_WARNING, "UnrealTest");
 
         // 2. Opcje sesji
         Ort::SessionOptions sessionOptions;
 
-        // 3. Wymuszenie u¿ycia CUDA (RTX 5070 Ti)
+        // 3. Wymuszenie uÂ¿ycia CUDA (RTX 5070 Ti)
         OrtCUDAProviderOptions cudaOptions;
         cudaOptions.device_id = 0; // Karta nr 0
 
-        // To jest linia prawdy - jeœli to zadzia³a, masz Cuda Cores
+        // To jest linia prawdy - jeÅ“li to zadziaÂ³a, masz Cuda Cores
         sessionOptions.AppendExecutionProvider_CUDA(cudaOptions);
 
-        DBG("SUKCES: CUDA ZOSTA£A ZA£ADOWANA POMYŒLNIE!");
+        DBG("SUKCES: CUDA ZOSTAÂ£A ZAÂ£ADOWANA POMYÅ’LNIE!");
     }
     catch (const std::exception& e) {
-        DBG("B£¥D CUDA: " + juce::String(e.what()));
+        DBG("BÂ£Â¥D CUDA: " + juce::String(e.what()));
     }
     // --- SMOKE TEST GPU END ---
 }
