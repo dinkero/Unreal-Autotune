@@ -22,6 +22,14 @@ UnrealAutotuneAudioProcessor::UnrealAutotuneAudioProcessor()
                        )
 #endif
 {
+    addParameter (autotuneAmountParam = new juce::AudioParameterFloat (
+        "autotuneAmount", "Autotune Amount", 0.0f, 1.0f, 1.0f));
+    addParameter (autotuneBypassParam = new juce::AudioParameterBool (
+        "autotuneBypass", "Bypass Autotune", false));
+
+    pitchDetectBuffer.setSize (1, pitchDetectSize);
+    pitchShiftBuffer.setSize (2, pitchShiftBufferSize);
+
     // --- SMOKE TEST GPU START ---
     try {
         ortEnv = std::make_unique<Ort::Env>(ORT_LOGGING_LEVEL_WARNING, "UnrealTest");
@@ -106,8 +114,18 @@ void UnrealAutotuneAudioProcessor::changeProgramName (int index, const juce::Str
 //==============================================================================
 void UnrealAutotuneAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
-    // Use this method as the place to do any pre-playback
-    // initialisation that you need..
+    currentSampleRate = sampleRate;
+    pitchDetectBuffer.clear();
+    pitchDetectWriteIndex = 0;
+    detectedFreqHz = 0.0f;
+    smoothedRatio = 1.0f;
+    pitchShiftBuffer.clear();
+    for (int ch = 0; ch < 2; ++ch)
+    {
+        pitchShiftWritePos[ch] = 0.0f;
+        pitchShiftDelaySamples[ch] = 2048.0f;
+    }
+    pitchShiftWarmupSamples = 0;
 }
 
 void UnrealAutotuneAudioProcessor::releaseResources()
@@ -147,27 +165,97 @@ void UnrealAutotuneAudioProcessor::processBlock (juce::AudioBuffer<float>& buffe
     juce::ScopedNoDenormals noDenormals;
     auto totalNumInputChannels  = getTotalNumInputChannels();
     auto totalNumOutputChannels = getTotalNumOutputChannels();
+    const int numSamples = buffer.getNumSamples();
+    const float amount = autotuneAmountParam->get();
+    const bool bypass = autotuneBypassParam->get();
 
-    // In case we have more outputs than inputs, this code clears any output
-    // channels that didn't contain input data, (because these aren't
-    // guaranteed to be empty - they may contain garbage).
-    // This is here to avoid people getting screaming feedback
-    // when they first compile a plugin, but obviously you don't need to keep
-    // this code if your algorithm always overwrites all the output channels.
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
-        buffer.clear (i, 0, buffer.getNumSamples());
+        buffer.clear (i, 0, numSamples);
 
-    // This is the place where you'd normally do the guts of your plugin's
-    // audio processing...
-    // Make sure to reset the state if your inner loop is processing
-    // the samples and the outer loop is handling the channels.
-    // Alternatively, you can process the samples with the channels
-    // interleaved by keeping the same state.
-    for (int channel = 0; channel < totalNumInputChannels; ++channel)
+    if (bypass || amount <= 0.0f)
+        return;
+
+    if (totalNumInputChannels <= 0)
+        return;
+
+    // Feed mono mix for pitch detection (use channel 0 or average)
+    float* detectBuf = pitchDetectBuffer.getWritePointer (0);
+    const float* in0 = buffer.getReadPointer (0);
+    for (int i = 0; i < numSamples; ++i)
     {
-        auto* channelData = buffer.getWritePointer (channel);
+        detectBuf[pitchDetectWriteIndex] = in0[i];
+        pitchDetectWriteIndex = (pitchDetectWriteIndex + 1) % pitchDetectSize;
+    }
 
-        // ..do something to the data...
+    // Run pitch detection when we have a full buffer (use previous block's data)
+    int readStart = (pitchDetectWriteIndex + 1) % pitchDetectSize;
+    juce::HeapBlock<float> blockForDetect (pitchDetectSize);
+    for (int i = 0; i < pitchDetectSize; ++i)
+        blockForDetect[i] = detectBuf[(readStart + i) % pitchDetectSize];
+    detectedFreqHz = detectPitchHz (blockForDetect.getData(), pitchDetectSize);
+    float targetFreq = frequencyToNearestNoteHz (detectedFreqHz);
+    float ratio = (detectedFreqHz > 50.0f && detectedFreqHz < 2000.0f)
+                      ? (targetFreq / detectedFreqHz)
+                      : 1.0f;
+    const float smooth = 0.02f;
+    smoothedRatio = smoothedRatio + smooth * (ratio - smoothedRatio);
+
+    // Warmup: fill delay line before applying pitch shift; pass input through to output
+    const int warmupNeeded = 2048;
+    if (pitchShiftWarmupSamples < warmupNeeded)
+    {
+        const int numCh = juce::jmin (totalNumInputChannels, 2);
+        for (int channel = 0; channel < numCh; ++channel)
+        {
+            float* buf = pitchShiftBuffer.getWritePointer (channel);
+            const float* input = buffer.getReadPointer (channel);
+            float* output = buffer.getWritePointer (channel);
+            float& w = pitchShiftWritePos[channel];
+            const int N = pitchShiftBufferSize;
+            for (int i = 0; i < numSamples; ++i)
+            {
+                buf[static_cast<int> (w) % N] = input[i];
+                output[i] = input[i];
+                w += 1.0f;
+                if (w >= N) w -= N;
+            }
+        }
+        pitchShiftWarmupSamples += numSamples;
+        return;
+    }
+
+    // Pitch shift each channel
+    const int numCh = juce::jmin (totalNumInputChannels, 2);
+    for (int channel = 0; channel < numCh; ++channel)
+    {
+        const float* input = buffer.getReadPointer (channel);
+        float* output = buffer.getWritePointer (channel);
+        float* buf = pitchShiftBuffer.getWritePointer (channel);
+        float& w = pitchShiftWritePos[channel];
+        float& d = pitchShiftDelaySamples[channel];
+        const int N = pitchShiftBufferSize;
+        const float minDelay = 256.0f;
+        const float maxDelay = static_cast<float> (N - 256);
+
+        for (int i = 0; i < numSamples; ++i)
+        {
+            const int wi = static_cast<int> (w) % N;
+            buf[wi] = input[i];
+
+            float readPos = w - d;
+            while (readPos < 0.0f) readPos += N;
+            while (readPos >= N) readPos -= N;
+            float outVal = linearInterp (buf, N, readPos);
+
+            d += (1.0f - smoothedRatio);
+            if (d < minDelay) d = minDelay;
+            if (d > maxDelay) d = maxDelay;
+
+            w += 1.0f;
+            if (w >= N) w -= N;
+
+            output[i] = amount * outVal + (1.0f - amount) * input[i];
+        }
     }
 }
 
@@ -185,15 +273,67 @@ juce::AudioProcessorEditor* UnrealAutotuneAudioProcessor::createEditor()
 //==============================================================================
 void UnrealAutotuneAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
-    // You should use this method to store your parameters in the memory block.
-    // You could do that either as raw data, or use the XML or ValueTree classes
-    // as intermediaries to make it easy to save and load complex data.
+    juce::MemoryOutputStream stream (destData, true);
+    stream.writeFloat (autotuneAmountParam->get());
+    stream.writeBool (autotuneBypassParam->get());
 }
 
 void UnrealAutotuneAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
-    // You should use this method to restore your parameters from this memory block,
-    // whose contents will have been created by the getStateInformation() call.
+    juce::MemoryInputStream stream (data, static_cast<size_t> (sizeInBytes), false);
+    if (stream.getNumBytesRemaining() >= sizeof (float) + sizeof (bool))
+    {
+        const float storedAmount = stream.readFloat();
+        autotuneAmountParam->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, storedAmount));
+        autotuneBypassParam->setValueNotifyingHost (stream.readBool() ? 1.0f : 0.0f);
+    }
+}
+
+//==============================================================================
+float UnrealAutotuneAudioProcessor::detectPitchHz (const float* samples, int numSamples)
+{
+    if (numSamples < 256 || currentSampleRate <= 0.0)
+        return 0.0f;
+
+    const int maxLag = juce::jmin (numSamples / 2, static_cast<int> (currentSampleRate / 50.0));
+    const int minLag = static_cast<int> (currentSampleRate / 2000.0);
+    if (maxLag <= minLag)
+        return 0.0f;
+
+    float bestCorr = -1.0f;
+    int bestLag = minLag;
+    for (int lag = minLag; lag < maxLag; ++lag)
+    {
+        float sum = 0.0f;
+        for (int i = 0; i < numSamples - lag; ++i)
+            sum += samples[i] * samples[i + lag];
+        float corr = sum / (numSamples - lag);
+        if (corr > bestCorr)
+        {
+            bestCorr = corr;
+            bestLag = lag;
+        }
+    }
+    if (bestCorr < 0.001f)
+        return 0.0f;
+    return static_cast<float> (currentSampleRate) / static_cast<float> (bestLag);
+}
+
+float UnrealAutotuneAudioProcessor::frequencyToNearestNoteHz (float freqHz)
+{
+    if (freqHz < 20.0f || freqHz > 5000.0f)
+        return freqHz;
+    const float midiNote = 69.0f + 12.0f * std::log2 (freqHz / 440.0f);
+    const int nearest = juce::jlimit (0, 127, static_cast<int> (std::round (midiNote)));
+    return 440.0f * std::pow (2.0f, (nearest - 69) / 12.0f);
+}
+
+float UnrealAutotuneAudioProcessor::linearInterp (const float* buf, int size, float pos)
+{
+    const int i0 = juce::jlimit (0, size - 1, static_cast<int> (std::floor (pos)));
+    const int i1 = (i0 + 1) % size;
+    const float f = pos - std::floor (pos);
+    return buf[i0] * (1.0f - f) + buf[i1] * f;
 }
 
 //==============================================================================

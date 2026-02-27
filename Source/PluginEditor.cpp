@@ -13,28 +13,53 @@
 UnrealAutotuneAudioProcessorEditor::UnrealAutotuneAudioProcessorEditor (UnrealAutotuneAudioProcessor& p)
     : AudioProcessorEditor (&p), audioProcessor (p)
 {
-    // Make sure that before the constructor has finished, you've set the
-    // editor's size to whatever you need it to be.
+    amountLabel.setText ("Amount", juce::dontSendNotification);
+    addAndMakeVisible (amountLabel);
+    addAndMakeVisible (amountSlider);
+    amountLabel.attachToComponent (&amountSlider, true);
+    amountSlider.setRange (0.0, 1.0, 0.01);
+    amountSlider.setValue (audioProcessor.getAutotuneAmountParameter()->get());
+    amountSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 60, 22);
+    amountSlider.addListener (this);
+
+    addAndMakeVisible (bypassButton);
+    bypassButton.setButtonText ("Bypass");
+    bypassButton.setToggleState (audioProcessor.getAutotuneBypassParameter()->get(), juce::dontSendNotification);
+    bypassButton.onClick = [this]
+    {
+        auto* param = audioProcessor.getAutotuneBypassParameter();
+        param->setValueNotifyingHost (bypassButton.getToggleState() ? 1.0f : 0.0f);
+    };
+
     setSize (400, 300);
 }
 
 UnrealAutotuneAudioProcessorEditor::~UnrealAutotuneAudioProcessorEditor()
 {
+    amountSlider.removeListener (this);
+}
+
+void UnrealAutotuneAudioProcessorEditor::sliderValueChanged (juce::Slider* slider)
+{
+    if (slider == &amountSlider)
+        audioProcessor.getAutotuneAmountParameter()->setValueNotifyingHost (
+            static_cast<float> (amountSlider.getValue()));
 }
 
 //==============================================================================
 void UnrealAutotuneAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    // (Our component is opaque, so we must completely fill the background with a solid colour)
     g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
-
     g.setColour (juce::Colours::white);
     g.setFont (juce::FontOptions (15.0f));
-    g.drawFittedText ("Hello World!", getLocalBounds(), juce::Justification::centred, 1);
+    g.drawFittedText ("Unreal Autotune", getLocalBounds().removeFromTop (28), juce::Justification::centred, 1);
 }
 
 void UnrealAutotuneAudioProcessorEditor::resized()
 {
-    // This is generally where you'll want to lay out the positions of any
-    // subcomponents in your editor..
+    auto r = getLocalBounds().reduced (12);
+    r.removeFromTop (36);
+    bypassButton.setBounds (r.removeFromTop (24));
+    r.removeFromTop (12);
+    amountSlider.setBounds (r.removeFromTop (28).withTrimmedLeft (72));
 }
