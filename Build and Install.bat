@@ -206,11 +206,17 @@ type "%LOGFILE%"
 echo =====================================================
 echo.
 
-REM Auto-commit and push the log
-echo Committing log to git...
+REM Auto-commit and push the log to a separate 'logs' branch
+echo Committing log to git (logs branch)...
+git stash --include-untracked 2>nul
+git checkout logs 2>nul || git checkout -b logs 2>nul
+git checkout main -- "%LOGFILE%" 2>nul
+copy /Y "%LOGFILE%" "%LOGFILE%" >nul 2>nul
 git add "%LOGFILE%" 2>nul
 git commit -m "Auto-log: Build and Install output %date% %time%" 2>nul
-git push origin main 2>nul
+git push origin logs 2>nul
+git checkout main 2>nul
+git stash pop 2>nul
 
 echo.
 echo Log saved, committed, and pushed.

@@ -12,3 +12,6 @@ out/
 # Ignoruj ustawienia użytkownika
 *.user
 *.suo
+
+# Build logs (committed to 'logs' branch only)
+error-logs.txt
