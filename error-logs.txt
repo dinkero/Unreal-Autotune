@@ -1,12 +1,19 @@
 ======================================== 
  Build and Install Log 
- Date: 19.03.2026 12:30:16,18 
+ Date: 19.03.2026 12:42:36,91 
 ======================================== 
  
 [1/6] Pulling latest code from git... 
 From https://github.com/dinkero/Unreal-Autotune
  * branch            main       -> FETCH_HEAD
-Already up to date.
+   6b17170..695dce0  main       -> origin/main
+Updating 6b17170..695dce0
+Fast-forward
+ Source/PluginEditor.cpp    | 123 ++++++++++--
+ Source/PluginEditor.h      |  23 ++-
+ Source/PluginProcessor.cpp | 464 ++++++++++++++++++++++++---------------------
+ Source/PluginProcessor.h   |  50 +++--
+ 4 files changed, 404 insertions(+), 256 deletions(-)
  
 [2/6] Cleaning stale DLLs from build output... 
 Removing old DLLs from: C:\Unreal Autotune\Builds\VisualStudio2026\x64\Debug\VST3\Unreal Autotune.vst3\Contents\x86_64-win 
@@ -21,7 +28,7 @@ Found MSBuild: C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Cur
 Solution: C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune.sln 
  
 Wersja programu MSBuild 18.0.5+e22287bf1 dla .NET Framework
-Kompilacja rozpoczęła się 19.03.2026 12:30:17.
+Kompilacja rozpoczęła się 19.03.2026 12:42:38.
 
      1>Projekt „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune.sln” w węźle 1 (elementy docelowe: Rebuild).
      1>ValidateSolutionConfiguration:
@@ -38,13 +45,14 @@ Kompilacja rozpoczęła się 19.03.2026 12:30:17.
          Modyfikowanie „x64\Debug\VST3 Manifest Helper\Unreal A.6788D1E6.tlog\unsuccessfulbuild”.
        ClCompile:
          C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\bin\HostX64\x64\CL.exe /c /IC:\JUCE\modules\juce_audio_processors_headless\format_types\VST3_SDK /I..\..\JuceLibraryCode /IC:\JUCE\modules /Zi /nologo /W4 /WX- /diagnostics:column /MP /Od /D _CRT_SECURE_NO_WARNINGS /D WIN32 /D _WINDOWS /D DEBUG /D _DEBUG /D JUCE_PROJUCER_VERSION=0x8000c /D JUCE_MODULE_AVAILABLE_juce_audio_basics=1 /D JUCE_MODULE_AVAILABLE_juce_audio_devices=1 /D JUCE_MODULE_AVAILABLE_juce_audio_formats=1 /D JUCE_MODULE_AVAILABLE_juce_audio_plugin_client=1 /D JUCE_MODULE_AVAILABLE_juce_audio_processors=1 /D JUCE_MODULE_AVAILABLE_juce_audio_processors_headless=1 /D JUCE_MODULE_AVAILABLE_juce_audio_utils=1 /D JUCE_MODULE_AVAILABLE_juce_core=1 /D JUCE_MODULE_AVAILABLE_juce_data_structures=1 /D JUCE_MODULE_AVAILABLE_juce_events=1 /D JUCE_MODULE_AVAILABLE_juce_graphics=1 /D JUCE_MODULE_AVAILABLE_juce_gui_basics=1 /D JUCE_MODULE_AVAILABLE_juce_gui_extra=1 /D JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1 /D JUCE_VST3_CAN_REPLACE_VST2=0 /D JUCE_STRICT_REFCOUNTEDPOINTER=1 /D JucePlugin_Build_VST=0 /D JucePlugin_Build_VST3=0 /D JucePlugin_Build_AU=0 /D JucePlugin_Build_AUv3=0 /D JucePlugin_Build_AAX=0 /D JucePlugin_Build_Standalone=0 /D JucePlugin_Build_Unity=0 /D JucePlugin_Build_LV2=0 /D JucePlugin_Enable_IAA=0 /D JucePlugin_Enable_ARA=0 /D "JucePlugin_Name=\"Unreal Autotune\"" /D "JucePlugin_Desc=\"Unreal Autotune\"" /D "JucePlugin_Manufacturer=\"yourcompany\"" /D "JucePlugin_ManufacturerWebsite=\"www.yourcompany.com\"" /D "JucePlugin_ManufacturerEmail=\"\"" /D JucePlugin_ManufacturerCode=0x4d616e75 /D JucePlugin_PluginCode=0x4a6c6563 /D JucePlugin_IsSynth=0 /D JucePlugin_WantsMidiInput=0 /D JucePlugin_ProducesMidiOutput=0 /D JucePlugin_IsMidiEffect=0 /D JucePlugin_EditorRequiresKeyboardFocus=0 /D JucePlugin_Version=1.0.0 /D JucePlugin_VersionCode=0x10000 /D "JucePlugin_VersionString=\"1.0.0\"" /D JucePlugin_VSTUniqueID=JucePlugin_PluginCode /D JucePlugin_VSTCategory=kPlugCategEffect /D "JucePlugin_Vst3Category=\"Fx\"" /D "JucePlugin_AUMainType='aufx'" /D JucePlugin_AUSubType=JucePlugin_PluginCode /D JucePlugin_AUExportPrefix=UnrealAutotuneAU /D "JucePlugin_AUExportPrefixQuoted=\"UnrealAutotuneAU\"" /D JucePlugin_AUManufacturerCode=JucePlugin_ManufacturerCode /D JucePlugin_CFBundleIdentifier=com.yourcompany.UnrealAutotune /D JucePlugin_AAXIdentifier=com.yourcompany.UnrealAutotune /D JucePlugin_AAXManufacturerCode=JucePlugin_ManufacturerCode /D JucePlugin_AAXProductId=JucePlugin_PluginCode /D JucePlugin_AAXCategory=0 /D JucePlugin_AAXDisableBypass=0 /D JucePlugin_AAXDisableMultiMono=0 /D JucePlugin_IAAType=0x61757278 /D JucePlugin_IAASubType=JucePlugin_PluginCode /D "JucePlugin_IAAName=\"yourcompany: Unreal Autotune\"" /D JucePlugin_VSTNumMidiInputs=16 /D JucePlugin_VSTNumMidiOutputs=16 /D JucePlugin_ARAContentTypes=0 /D JucePlugin_ARATransformationFlags=0 /D "JucePlugin_ARAFactoryID=\"com.yourcompany.UnrealAutotune.factory\"" /D "JucePlugin_ARADocumentArchiveID=\"com.yourcompany.UnrealAutotune.aradocumentarchive.1.0.0\"" /D "JucePlugin_ARACompatibleArchiveIDs=\"\"" /D JUCE_STANDALONE_APPLICATION=JucePlugin_Build_Standalone /D JUCER_VS2026_78A5042=1 /D JUCE_APP_VERSION=1.0.0 /D JUCE_APP_VERSION_HEX=0x10000 /Gm- /EHsc /MDd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /GR /std:c++17 /Fo"x64\Debug\VST3 Manifest Helper\\" /Fd"x64\Debug\VST3 Manifest Helper\\juce_vst3_helper.pdb" /external:W4 /Gd /TP /FC /errorReport:queue C:\JUCE\modules\juce_audio_plugin_client\VST3\juce_VST3ManifestHelper.cpp
-         juce_VST3ManifestHelper.cpp
      1>Projekt „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune.sln” (1) kompiluje „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_SharedCode.vcxproj” (5) w węźle 2 (elementy docelowe: Rebuild).
      5>_PrepareForClean:
          Usuwanie pliku „x64\Debug\Shared Code\Unreal A.113853FE.tlog\Unreal Autotune_SharedCode.lastbuildstate”.
        CoreClean:
          Usuwanie pliku „C:\Unreal Autotune\Builds\VisualStudio2026\x64\Debug\Shared Code\Unreal Autotune.lib”.
-       PrepareForBuild:
+     4>ClCompile:
+         juce_VST3ManifestHelper.cpp
+     5>PrepareForBuild:
          Structured output is enabled. The formatting of compiler diagnostics will reflect the error hierarchy. See https://aka.ms/cpp/structured-output for more details.
        InitializeBuildStatus:
          Trwa tworzenie „x64\Debug\Shared Code\Unreal A.113853FE.tlog\unsuccessfulbuild”, ponieważ określono "AlwaysCreate".
@@ -75,12 +83,7 @@ Kompilacja rozpoczęła się 19.03.2026 12:30:17.
          Usuwanie pliku „x64\Debug\VST3 Manifest Helper\Unreal A.6788D1E6.tlog\unsuccessfulbuild”.
          Modyfikowanie „x64\Debug\VST3 Manifest Helper\Unreal A.6788D1E6.tlog\Unreal Autotune_VST3ManifestHelper.lastbuildstate”.
      4>Kompilowanie projektu „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_VST3ManifestHelper.vcxproj” wykonane (elementy docelowe: Rebuild).
-     5>C:\Unreal Autotune\Source\PluginProcessor.cpp(102,59): warning C4100: „index”: parametr, do którego nie ma odniesienia [C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_SharedCode.vcxproj]
-     5>C:\Unreal Autotune\Source\PluginProcessor.cpp(106,70): warning C4100: „index”: parametr, do którego nie ma odniesienia [C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_SharedCode.vcxproj]
-     5>C:\Unreal Autotune\Source\PluginProcessor.cpp(111,86): warning C4100: „newName”: parametr, do którego nie ma odniesienia [C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_SharedCode.vcxproj]
-     5>C:\Unreal Autotune\Source\PluginProcessor.cpp(111,59): warning C4100: „index”: parametr, do którego nie ma odniesienia [C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_SharedCode.vcxproj]
-     5>C:\Unreal Autotune\Source\PluginProcessor.cpp(116,74): warning C4100: „samplesPerBlock”: parametr, do którego nie ma odniesienia [C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_SharedCode.vcxproj]
-     5>C:\Unreal Autotune\Source\PluginProcessor.cpp(164,102): warning C4100: „midiMessages”: parametr, do którego nie ma odniesienia [C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_SharedCode.vcxproj]
+     5>ClCompile:
          C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\bin\HostX64\x64\CL.exe /c /IC:\JUCE\modules\juce_audio_processors_headless\format_types\VST3_SDK /I..\..\JuceLibraryCode /IC:\JUCE\modules /Zi /nologo /W4 /WX- /diagnostics:column /MP /Od /D _CRT_SECURE_NO_WARNINGS /D WIN32 /D _WINDOWS /D DEBUG /D _DEBUG /D JUCE_PROJUCER_VERSION=0x8000c /D JUCE_MODULE_AVAILABLE_juce_audio_basics=1 /D JUCE_MODULE_AVAILABLE_juce_audio_devices=1 /D JUCE_MODULE_AVAILABLE_juce_audio_formats=1 /D JUCE_MODULE_AVAILABLE_juce_audio_plugin_client=1 /D JUCE_MODULE_AVAILABLE_juce_audio_processors=1 /D JUCE_MODULE_AVAILABLE_juce_audio_processors_headless=1 /D JUCE_MODULE_AVAILABLE_juce_audio_utils=1 /D JUCE_MODULE_AVAILABLE_juce_core=1 /D JUCE_MODULE_AVAILABLE_juce_data_structures=1 /D JUCE_MODULE_AVAILABLE_juce_events=1 /D JUCE_MODULE_AVAILABLE_juce_graphics=1 /D JUCE_MODULE_AVAILABLE_juce_gui_basics=1 /D JUCE_MODULE_AVAILABLE_juce_gui_extra=1 /D JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1 /D JUCE_VST3_CAN_REPLACE_VST2=0 /D JUCE_STRICT_REFCOUNTEDPOINTER=1 /D JucePlugin_Build_VST=0 /D JucePlugin_Build_VST3=1 /D JucePlugin_Build_AU=0 /D JucePlugin_Build_AUv3=0 /D JucePlugin_Build_AAX=0 /D JucePlugin_Build_Standalone=1 /D JucePlugin_Build_Unity=0 /D JucePlugin_Build_LV2=0 /D JucePlugin_Enable_IAA=0 /D JucePlugin_Enable_ARA=0 /D "JucePlugin_Name=\"Unreal Autotune\"" /D "JucePlugin_Desc=\"Unreal Autotune\"" /D "JucePlugin_Manufacturer=\"yourcompany\"" /D "JucePlugin_ManufacturerWebsite=\"www.yourcompany.com\"" /D "JucePlugin_ManufacturerEmail=\"\"" /D JucePlugin_ManufacturerCode=0x4d616e75 /D JucePlugin_PluginCode=0x4a6c6563 /D JucePlugin_IsSynth=0 /D JucePlugin_WantsMidiInput=0 /D JucePlugin_ProducesMidiOutput=0 /D JucePlugin_IsMidiEffect=0 /D JucePlugin_EditorRequiresKeyboardFocus=0 /D JucePlugin_Version=1.0.0 /D JucePlugin_VersionCode=0x10000 /D "JucePlugin_VersionString=\"1.0.0\"" /D JucePlugin_VSTUniqueID=JucePlugin_PluginCode /D JucePlugin_VSTCategory=kPlugCategEffect /D "JucePlugin_Vst3Category=\"Fx\"" /D "JucePlugin_AUMainType='aufx'" /D JucePlugin_AUSubType=JucePlugin_PluginCode /D JucePlugin_AUExportPrefix=UnrealAutotuneAU /D "JucePlugin_AUExportPrefixQuoted=\"UnrealAutotuneAU\"" /D JucePlugin_AUManufacturerCode=JucePlugin_ManufacturerCode /D JucePlugin_CFBundleIdentifier=com.yourcompany.UnrealAutotune /D JucePlugin_AAXIdentifier=com.yourcompany.UnrealAutotune /D JucePlugin_AAXManufacturerCode=JucePlugin_ManufacturerCode /D JucePlugin_AAXProductId=JucePlugin_PluginCode /D JucePlugin_AAXCategory=0 /D JucePlugin_AAXDisableBypass=0 /D JucePlugin_AAXDisableMultiMono=0 /D JucePlugin_IAAType=0x61757278 /D JucePlugin_IAASubType=JucePlugin_PluginCode /D "JucePlugin_IAAName=\"yourcompany: Unreal Autotune\"" /D JucePlugin_VSTNumMidiInputs=16 /D JucePlugin_VSTNumMidiOutputs=16 /D JucePlugin_ARAContentTypes=0 /D JucePlugin_ARATransformationFlags=0 /D "JucePlugin_ARAFactoryID=\"com.yourcompany.UnrealAutotune.factory\"" /D "JucePlugin_ARADocumentArchiveID=\"com.yourcompany.UnrealAutotune.aradocumentarchive.1.0.0\"" /D "JucePlugin_ARACompatibleArchiveIDs=\"\"" /D JUCE_STANDALONE_APPLICATION=JucePlugin_Build_Standalone /D JUCER_VS2026_78A5042=1 /D JUCE_APP_VERSION=1.0.0 /D JUCE_APP_VERSION_HEX=0x10000 /D JUCE_SHARED_CODE=1 /D _LIB /Gm- /EHsc /MDd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /GR /std:c++17 /Fo"x64\Debug\Shared Code\\" /Fd"x64\Debug\Shared Code\\Unreal Autotune.pdb" /external:W4 /Gd /TP /FC /errorReport:queue  /bigobj ..\..\JuceLibraryCode\include_juce_audio_processors.cpp ..\..\JuceLibraryCode\include_juce_audio_processors_headless.cpp ..\..\JuceLibraryCode\include_juce_core.cpp ..\..\JuceLibraryCode\include_juce_graphics.cpp ..\..\JuceLibraryCode\include_juce_gui_basics.cpp
          include_juce_audio_processors.cpp
          include_juce_audio_processors_headless.cpp
@@ -89,7 +92,7 @@ Kompilacja rozpoczęła się 19.03.2026 12:30:17.
          include_juce_gui_basics.cpp
          C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\bin\HostX64\x64\CL.exe /c /IC:\JUCE\modules\juce_audio_processors_headless\format_types\VST3_SDK /I..\..\JuceLibraryCode /IC:\JUCE\modules /Zi /nologo /W4 /WX- /diagnostics:column /MP /Od /D _CRT_SECURE_NO_WARNINGS /D WIN32 /D _WINDOWS /D DEBUG /D _DEBUG /D JUCE_PROJUCER_VERSION=0x8000c /D JUCE_MODULE_AVAILABLE_juce_audio_basics=1 /D JUCE_MODULE_AVAILABLE_juce_audio_devices=1 /D JUCE_MODULE_AVAILABLE_juce_audio_formats=1 /D JUCE_MODULE_AVAILABLE_juce_audio_plugin_client=1 /D JUCE_MODULE_AVAILABLE_juce_audio_processors=1 /D JUCE_MODULE_AVAILABLE_juce_audio_processors_headless=1 /D JUCE_MODULE_AVAILABLE_juce_audio_utils=1 /D JUCE_MODULE_AVAILABLE_juce_core=1 /D JUCE_MODULE_AVAILABLE_juce_data_structures=1 /D JUCE_MODULE_AVAILABLE_juce_events=1 /D JUCE_MODULE_AVAILABLE_juce_graphics=1 /D JUCE_MODULE_AVAILABLE_juce_gui_basics=1 /D JUCE_MODULE_AVAILABLE_juce_gui_extra=1 /D JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1 /D JUCE_VST3_CAN_REPLACE_VST2=0 /D JUCE_STRICT_REFCOUNTEDPOINTER=1 /D JucePlugin_Build_VST=0 /D JucePlugin_Build_VST3=1 /D JucePlugin_Build_AU=0 /D JucePlugin_Build_AUv3=0 /D JucePlugin_Build_AAX=0 /D JucePlugin_Build_Standalone=1 /D JucePlugin_Build_Unity=0 /D JucePlugin_Build_LV2=0 /D JucePlugin_Enable_IAA=0 /D JucePlugin_Enable_ARA=0 /D "JucePlugin_Name=\"Unreal Autotune\"" /D "JucePlugin_Desc=\"Unreal Autotune\"" /D "JucePlugin_Manufacturer=\"yourcompany\"" /D "JucePlugin_ManufacturerWebsite=\"www.yourcompany.com\"" /D "JucePlugin_ManufacturerEmail=\"\"" /D JucePlugin_ManufacturerCode=0x4d616e75 /D JucePlugin_PluginCode=0x4a6c6563 /D JucePlugin_IsSynth=0 /D JucePlugin_WantsMidiInput=0 /D JucePlugin_ProducesMidiOutput=0 /D JucePlugin_IsMidiEffect=0 /D JucePlugin_EditorRequiresKeyboardFocus=0 /D JucePlugin_Version=1.0.0 /D JucePlugin_VersionCode=0x10000 /D "JucePlugin_VersionString=\"1.0.0\"" /D JucePlugin_VSTUniqueID=JucePlugin_PluginCode /D JucePlugin_VSTCategory=kPlugCategEffect /D "JucePlugin_Vst3Category=\"Fx\"" /D "JucePlugin_AUMainType='aufx'" /D JucePlugin_AUSubType=JucePlugin_PluginCode /D JucePlugin_AUExportPrefix=UnrealAutotuneAU /D "JucePlugin_AUExportPrefixQuoted=\"UnrealAutotuneAU\"" /D JucePlugin_AUManufacturerCode=JucePlugin_ManufacturerCode /D JucePlugin_CFBundleIdentifier=com.yourcompany.UnrealAutotune /D JucePlugin_AAXIdentifier=com.yourcompany.UnrealAutotune /D JucePlugin_AAXManufacturerCode=JucePlugin_ManufacturerCode /D JucePlugin_AAXProductId=JucePlugin_PluginCode /D JucePlugin_AAXCategory=0 /D JucePlugin_AAXDisableBypass=0 /D JucePlugin_AAXDisableMultiMono=0 /D JucePlugin_IAAType=0x61757278 /D JucePlugin_IAASubType=JucePlugin_PluginCode /D "JucePlugin_IAAName=\"yourcompany: Unreal Autotune\"" /D JucePlugin_VSTNumMidiInputs=16 /D JucePlugin_VSTNumMidiOutputs=16 /D JucePlugin_ARAContentTypes=0 /D JucePlugin_ARATransformationFlags=0 /D "JucePlugin_ARAFactoryID=\"com.yourcompany.UnrealAutotune.factory\"" /D "JucePlugin_ARADocumentArchiveID=\"com.yourcompany.UnrealAutotune.aradocumentarchive.1.0.0\"" /D "JucePlugin_ARACompatibleArchiveIDs=\"\"" /D JUCE_STANDALONE_APPLICATION=JucePlugin_Build_Standalone /D JUCER_VS2026_78A5042=1 /D JUCE_APP_VERSION=1.0.0 /D JUCE_APP_VERSION_HEX=0x10000 /D JUCE_SHARED_CODE=1 /D _LIB /Gm- /EHsc /MDd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /GR /Fo"x64\Debug\Shared Code\\" /Fd"x64\Debug\Shared Code\\Unreal Autotune.pdb" /external:W4 /Gd /TC /FC /errorReport:queue ..\..\JuceLibraryCode\include_juce_graphics_Sheenbidi.c
          include_juce_graphics_Sheenbidi.c
-     5>Lib:
+       Lib:
          C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.50.35717\bin\HostX64\x64\Lib.exe /OUT:"C:\Unreal Autotune\Builds\VisualStudio2026\x64\Debug\Shared Code\Unreal Autotune.lib" /NOLOGO /MACHINE:X64 "x64\Debug\Shared Code\\PluginProcessor.obj"
          "x64\Debug\Shared Code\\PluginEditor.obj"
          "x64\Debug\Shared Code\\include_juce_audio_basics.obj"
@@ -214,7 +217,8 @@ Kompilacja rozpoczęła się 19.03.2026 12:30:17.
          :_continue
          
          :VCEnd
-                 1 file(s) copied.
+         Proces nie może uzyskać dostępu do pliku, ponieważ jest on używany przez inny proces.
+                 0 file(s) copied.
          Deleted file - C:\Unreal Autotune\Builds\VisualStudio2026\x64\Debug\VST3\Unreal Autotune.vst3\Contents\Resources\moduleinfo.json
          : Info: Successfully generated a manifest for Unreal Autotune
        FinalizeBuildStatus:
@@ -225,21 +229,10 @@ Kompilacja rozpoczęła się 19.03.2026 12:30:17.
      1>Kompilowanie projektu „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune.sln” wykonane (elementy docelowe: Rebuild).
 
 Kompilacja powiodła się.
-
-       „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune.sln” (element docelowy Rebuild) (1) ->
-       „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_SharedCode.vcxproj” (element docelowy Rebuild) (5) ->
-       (element docelowy ClCompile) -> 
-         C:\Unreal Autotune\Source\PluginProcessor.cpp(102,59): warning C4100: „index”: parametr, do którego nie ma odniesienia [C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_SharedCode.vcxproj]
-         C:\Unreal Autotune\Source\PluginProcessor.cpp(106,70): warning C4100: „index”: parametr, do którego nie ma odniesienia [C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_SharedCode.vcxproj]
-         C:\Unreal Autotune\Source\PluginProcessor.cpp(111,86): warning C4100: „newName”: parametr, do którego nie ma odniesienia [C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_SharedCode.vcxproj]
-         C:\Unreal Autotune\Source\PluginProcessor.cpp(111,59): warning C4100: „index”: parametr, do którego nie ma odniesienia [C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_SharedCode.vcxproj]
-         C:\Unreal Autotune\Source\PluginProcessor.cpp(116,74): warning C4100: „samplesPerBlock”: parametr, do którego nie ma odniesienia [C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_SharedCode.vcxproj]
-         C:\Unreal Autotune\Source\PluginProcessor.cpp(164,102): warning C4100: „midiMessages”: parametr, do którego nie ma odniesienia [C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_SharedCode.vcxproj]
-
-    Ostrzeżenia: 6
+    Ostrzeżenia: 0
     Liczba błędów: 0
 
-Czas, który upłynął: 00:00:18.60
+Czas, który upłynął: 00:00:18.45
  
 Build succeeded! 
  
@@ -308,6 +301,7 @@ Content of moduleinfo.json:
  
 [6/6] Installing to FL Studio VST3 folder... 
 Destination: C:\Program Files\Common Files\VST3\Unreal Autotune.vst3 
+Removing existing plugin... 
 Junction created for C:\Program Files\Common Files\VST3\Unreal Autotune.vst3 <<===>> C:\Unreal Autotune\Builds\VisualStudio2026\x64\Debug\VST3\Unreal Autotune.vst3
  
 Final installed plugin contents: 
