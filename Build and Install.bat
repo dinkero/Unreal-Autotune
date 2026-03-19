@@ -177,6 +177,16 @@ if exist "%DEST%\Unreal Autotune.vst3" (
     )
 )
 
+echo.
+echo ========================================
+echo  Old plugin removed. 
+echo  Now go to FL Studio and rescan plugins
+echo  so FL Studio sees the plugin is GONE.
+echo ========================================
+echo.
+echo Press any key AFTER you rescan plugins in FL Studio...
+pause
+
 mklink /J "%DEST%\Unreal Autotune.vst3" "%SOURCE%" >> "%LOGFILE%" 2>&1
 if errorlevel 1 (
     echo LINK FAILED - run as administrator >> "%LOGFILE%"
@@ -192,7 +202,11 @@ echo ======================================== >> "%LOGFILE%"
 echo  SUCCESS - Plugin built and installed >> "%LOGFILE%"
 echo ======================================== >> "%LOGFILE%"
 echo.
-echo SUCCESS - Plugin built and installed!
+echo ========================================
+echo  New plugin installed!
+echo  Now go to FL Studio and rescan plugins
+echo  to load the new version.
+echo ========================================
 echo.
 
 :commitlog
