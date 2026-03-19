@@ -10,6 +10,25 @@
 #include "PluginEditor.h"
 
 //==============================================================================
+juce::AudioProcessorValueTreeState::ParameterLayout
+    UnrealAutotuneAudioProcessor::createParameterLayout()
+{
+    juce::AudioProcessorValueTreeState::ParameterLayout layout;
+
+    layout.add (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { "autotuneAmount", 1 },
+        "Autotune Amount",
+        juce::NormalisableRange<float> (0.0f, 1.0f, 0.01f),
+        1.0f));
+
+    layout.add (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { "autotuneBypass", 1 },
+        "Bypass Autotune",
+        false));
+
+    return layout;
+}
+
 UnrealAutotuneAudioProcessor::UnrealAutotuneAudioProcessor()
 #ifndef JucePlugin_PreferredChannelConfigurations
      : AudioProcessor (BusesProperties()
@@ -19,14 +38,10 @@ UnrealAutotuneAudioProcessor::UnrealAutotuneAudioProcessor()
                       #endif
                        .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
                      #endif
-                       )
+                       ),
+       apvts (*this, nullptr, "PARAMETERS", createParameterLayout())
 #endif
 {
-    addParameter (autotuneAmountParam = new juce::AudioParameterFloat (
-        "autotuneAmount", "Autotune Amount", 0.0f, 1.0f, 1.0f));
-    addParameter (autotuneBypassParam = new juce::AudioParameterBool (
-        "autotuneBypass", "Bypass Autotune", false));
-
     pitchDetectBuffer.setSize (1, pitchDetectSize);
     pitchShiftBuffer.setSize (2, pitchShiftBufferSize);
 }
@@ -152,8 +167,8 @@ void UnrealAutotuneAudioProcessor::processBlock (juce::AudioBuffer<float>& buffe
     auto totalNumInputChannels  = getTotalNumInputChannels();
     auto totalNumOutputChannels = getTotalNumOutputChannels();
     const int numSamples = buffer.getNumSamples();
-    const float amount = autotuneAmountParam->get();
-    const bool bypass = autotuneBypassParam->get();
+    const float amount = apvts.getRawParameterValue ("autotuneAmount")->load();
+    const bool bypass = apvts.getRawParameterValue ("autotuneBypass")->load() >= 0.5f;
 
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear (i, 0, numSamples);
@@ -259,20 +274,16 @@ juce::AudioProcessorEditor* UnrealAutotuneAudioProcessor::createEditor()
 //==============================================================================
 void UnrealAutotuneAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
-    juce::MemoryOutputStream stream (destData, true);
-    stream.writeFloat (autotuneAmountParam->get());
-    stream.writeBool (autotuneBypassParam->get());
+    auto state = apvts.copyState();
+    std::unique_ptr<juce::XmlElement> xml (state.createXml());
+    copyXmlToBinary (*xml, destData);
 }
 
 void UnrealAutotuneAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
-    juce::MemoryInputStream stream (data, static_cast<size_t> (sizeInBytes), false);
-    if (stream.getNumBytesRemaining() >= sizeof (float) + sizeof (bool))
-    {
-        const float storedAmount = stream.readFloat();
-        autotuneAmountParam->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, storedAmount));
-        autotuneBypassParam->setValueNotifyingHost (stream.readBool() ? 1.0f : 0.0f);
-    }
+    std::unique_ptr<juce::XmlElement> xml (getXmlFromBinary (data, sizeInBytes));
+    if (xml != nullptr && xml->hasTagName (apvts.state.getType()))
+        apvts.replaceState (juce::ValueTree::fromXml (*xml));
 }
 
 //==============================================================================

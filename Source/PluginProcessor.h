@@ -55,14 +55,13 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     //==============================================================================
-    juce::AudioParameterFloat* getAutotuneAmountParameter() const { return autotuneAmountParam; }
-    juce::AudioParameterBool* getAutotuneBypassParameter() const { return autotuneBypassParam; }
+    juce::AudioProcessorValueTreeState& getAPVTS() { return apvts; }
+
+    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
 private:
     //==============================================================================
-    // Autotune parameters
-    juce::AudioParameterFloat* autotuneAmountParam = nullptr;  // 0 = dry, 1 = full
-    juce::AudioParameterBool* autotuneBypassParam = nullptr;
+    juce::AudioProcessorValueTreeState apvts;
 
     // Pitch detection (autocorrelation)
     static constexpr int pitchDetectSize = 2048;

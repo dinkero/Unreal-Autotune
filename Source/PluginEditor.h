@@ -14,8 +14,7 @@
 //==============================================================================
 /**
 */
-class UnrealAutotuneAudioProcessorEditor  : public juce::AudioProcessorEditor,
-                                            public juce::Slider::Listener
+class UnrealAutotuneAudioProcessorEditor  : public juce::AudioProcessorEditor
 {
 public:
     UnrealAutotuneAudioProcessorEditor (UnrealAutotuneAudioProcessor&);
@@ -26,12 +25,13 @@ public:
     void resized() override;
 
 private:
-    void sliderValueChanged (juce::Slider* slider) override;
-
     UnrealAutotuneAudioProcessor& audioProcessor;
     juce::Label amountLabel;
     juce::Slider amountSlider;
     juce::ToggleButton bypassButton;
+
+    juce::AudioProcessorValueTreeState::SliderAttachment amountAttachment;
+    juce::AudioProcessorValueTreeState::ButtonAttachment bypassAttachment;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (UnrealAutotuneAudioProcessorEditor)
 };

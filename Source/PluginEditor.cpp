@@ -11,39 +11,26 @@
 
 //==============================================================================
 UnrealAutotuneAudioProcessorEditor::UnrealAutotuneAudioProcessorEditor (UnrealAutotuneAudioProcessor& p)
-    : AudioProcessorEditor (&p), audioProcessor (p)
+    : AudioProcessorEditor (&p),
+      audioProcessor (p),
+      amountAttachment (p.getAPVTS(), "autotuneAmount", amountSlider),
+      bypassAttachment (p.getAPVTS(), "autotuneBypass", bypassButton)
 {
     amountLabel.setText ("Amount", juce::dontSendNotification);
     addAndMakeVisible (amountLabel);
     addAndMakeVisible (amountSlider);
     amountLabel.attachToComponent (&amountSlider, true);
     amountSlider.setRange (0.0, 1.0, 0.01);
-    amountSlider.setValue (audioProcessor.getAutotuneAmountParameter()->get());
     amountSlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 60, 22);
-    amountSlider.addListener (this);
 
     addAndMakeVisible (bypassButton);
     bypassButton.setButtonText ("Bypass");
-    bypassButton.setToggleState (audioProcessor.getAutotuneBypassParameter()->get(), juce::dontSendNotification);
-    bypassButton.onClick = [this]
-    {
-        auto* param = audioProcessor.getAutotuneBypassParameter();
-        param->setValueNotifyingHost (bypassButton.getToggleState() ? 1.0f : 0.0f);
-    };
 
     setSize (400, 300);
 }
 
 UnrealAutotuneAudioProcessorEditor::~UnrealAutotuneAudioProcessorEditor()
 {
-    amountSlider.removeListener (this);
-}
-
-void UnrealAutotuneAudioProcessorEditor::sliderValueChanged (juce::Slider* slider)
-{
-    if (slider == &amountSlider)
-        audioProcessor.getAutotuneAmountParameter()->setValueNotifyingHost (
-            static_cast<float> (amountSlider.getValue()));
 }
 
 //==============================================================================
