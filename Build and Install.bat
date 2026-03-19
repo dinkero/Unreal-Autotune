@@ -1,10 +1,9 @@
 @echo off
 REM ============================================================================
 REM  Build and Install Unreal Autotune VST3 for FL Studio
-REM  Right-click -> Run as administrator (only needed first time for mklink)
+REM  Right-click -> Run as administrator (only first time for mklink)
 REM  
-REM  After first install, just rebuild in VS - FL loads new version
-REM  automatically when you remove and re-add the plugin in the mixer.
+REM  After first install: just rebuild in VS and remove+re-add plugin in mixer.
 REM ============================================================================
 
 cd /d "%~dp0"
@@ -12,140 +11,77 @@ cd /d "%~dp0"
 set "LOGFILE=%~dp0error-logs.txt"
 
 echo ======================================== > "%LOGFILE%"
-echo  Build and Install Log >> "%LOGFILE%"
-echo  Date: %date% %time% >> "%LOGFILE%"
+echo  Build Log - %date% %time% >> "%LOGFILE%"
 echo ======================================== >> "%LOGFILE%"
 echo. >> "%LOGFILE%"
 
 REM ===== STEP 1: Pull =====
-echo [1/5] Pulling latest code from git...
-echo [1/5] Pulling latest code from git... >> "%LOGFILE%"
+echo [1/3] Pulling latest code...
+echo [1/3] Pulling... >> "%LOGFILE%"
 git pull origin main >> "%LOGFILE%" 2>&1
 echo. >> "%LOGFILE%"
 
-REM ===== STEP 2: Clean stale DLLs =====
-echo [2/5] Cleaning stale DLLs...
-echo [2/5] Cleaning stale DLLs... >> "%LOGFILE%"
-
-set "VST3DIR=%~dp0Builds\VisualStudio2026\x64\Debug\VST3\Unreal Autotune.vst3\Contents\x86_64-win"
-
-if exist "%VST3DIR%" (
-    for %%f in ("%VST3DIR%\onnxruntime*.dll" "%VST3DIR%\cudnn*.dll" "%VST3DIR%\zlibwapi.dll") do (
-        if exist "%%f" (
-            echo Deleting stale: %%f >> "%LOGFILE%"
-            del /q "%%f" >> "%LOGFILE%" 2>&1
-        )
-    )
-    echo Cleaned. >> "%LOGFILE%"
-)
-echo. >> "%LOGFILE%"
-
-REM ===== STEP 3: Find 64-bit MSBuild =====
-echo [3/5] Locating MSBuild...
-echo [3/5] Locating MSBuild... >> "%LOGFILE%"
+REM ===== STEP 2: Find MSBuild and Build =====
+echo [2/3] Building...
+echo [2/3] Building... >> "%LOGFILE%"
 
 set "MSBUILD="
-
-for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\amd64\MSBuild.exe 2^>nul`) do (
-    set "MSBUILD=%%i"
-)
+for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\amd64\MSBuild.exe 2^>nul`) do set "MSBUILD=%%i"
+if not defined MSBUILD for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe 2^>nul`) do set "MSBUILD=%%i"
 
 if not defined MSBUILD (
-    for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe 2^>nul`) do (
-        set "MSBUILD=%%i"
-    )
+    echo ERROR: MSBuild not found >> "%LOGFILE%"
+    goto :done
 )
-
-if not defined MSBUILD (
-    echo ERROR: MSBuild not found. >> "%LOGFILE%"
-    echo ERROR: MSBuild not found.
-    goto :commitlog
-)
-
-echo Found: %MSBUILD% >> "%LOGFILE%"
-echo. >> "%LOGFILE%"
-
-REM ===== STEP 4: Build =====
-echo [4/5] Building (Rebuild, Debug x64)...
-echo [4/5] Building... >> "%LOGFILE%"
 
 set "SOLUTION=%~dp0Builds\VisualStudio2026\Unreal Autotune.sln"
-
 if not exist "%SOLUTION%" (
-    echo ERROR: Solution not found: %SOLUTION% >> "%LOGFILE%"
-    echo ERROR: Solution not found. Open .jucer in Projucer and save first.
-    goto :commitlog
+    echo ERROR: Solution not found. Open .jucer in Projucer first. >> "%LOGFILE%"
+    goto :done
 )
 
-"%MSBUILD%" "%SOLUTION%" /t:Rebuild /p:Configuration=Debug /p:Platform=x64 /m /verbosity:normal >> "%LOGFILE%" 2>&1
+"%MSBUILD%" "%SOLUTION%" /t:Build /p:Configuration=Debug /p:Platform=x64 /m /verbosity:minimal >> "%LOGFILE%" 2>&1
 if errorlevel 1 (
     echo BUILD FAILED >> "%LOGFILE%"
-    echo BUILD FAILED - check error-logs.txt
-    goto :commitlog
+    echo BUILD FAILED
+    goto :done
 )
+echo Build OK >> "%LOGFILE%"
+echo Build OK!
 
-echo Build succeeded! >> "%LOGFILE%"
-echo Build succeeded!
-echo. >> "%LOGFILE%"
-
-REM ===== STEP 5: Create junction link (first time only) =====
-echo [5/5] Installing VST3 link...
-echo [5/5] Installing VST3 link... >> "%LOGFILE%"
+REM ===== STEP 3: Ensure junction link exists =====
+echo [3/3] Checking VST3 link...
 
 set "SOURCE=%~dp0Builds\VisualStudio2026\x64\Debug\VST3\Unreal Autotune.vst3"
-set "DEST=%ProgramFiles%\Common Files\VST3"
+set "DEST=%ProgramFiles%\Common Files\VST3\Unreal Autotune.vst3"
 
-if not exist "%SOURCE%" (
-    echo ERROR: VST3 not found at: %SOURCE% >> "%LOGFILE%"
-    goto :commitlog
-)
-
-REM Log bundle contents
-echo VST3 contents: >> "%LOGFILE%"
-dir "%SOURCE%" /s /b >> "%LOGFILE%" 2>&1
-echo. >> "%LOGFILE%"
-
-if exist "%DEST%\Unreal Autotune.vst3" (
-    echo Link already exists - no action needed. >> "%LOGFILE%"
-    echo Link already exists - FL Studio will use new build automatically.
+if exist "%DEST%" (
+    echo Link exists - done. >> "%LOGFILE%"
 ) else (
-    mklink /J "%DEST%\Unreal Autotune.vst3" "%SOURCE%" >> "%LOGFILE%" 2>&1
+    mklink /J "%DEST%" "%SOURCE%" >> "%LOGFILE%" 2>&1
     if errorlevel 1 (
-        echo LINK FAILED - run as administrator >> "%LOGFILE%"
-        goto :commitlog
+        echo LINK FAILED - run as admin >> "%LOGFILE%"
+        goto :done
     )
-    echo Junction link created. >> "%LOGFILE%"
-    echo Junction link created.
-    echo First time setup: go to FL Studio and scan for new plugins.
+    echo Link created. First time: scan plugins in FL Studio. >> "%LOGFILE%"
+    echo Link created. Scan plugins in FL Studio once.
 )
 
 echo. >> "%LOGFILE%"
-echo ======================================== >> "%LOGFILE%"
-echo  SUCCESS >> "%LOGFILE%"
-echo ======================================== >> "%LOGFILE%"
+echo SUCCESS >> "%LOGFILE%"
+echo.
+echo Done! Remove and re-add plugin in FL Studio mixer to load new version.
 
-echo.
-echo ========================================
-echo  BUILD SUCCESSFUL!
-echo.
-echo  In FL Studio: just remove the plugin
-echo  from the mixer slot and re-add it.
-echo  FL Studio loads the new version from
-echo  disk automatically - no rescan needed!
-echo ========================================
-echo.
-
-:commitlog
-echo --- End of log --- >> "%LOGFILE%"
+:done
+echo --- End --- >> "%LOGFILE%"
 
 REM Push log to 'logs' branch
-git stash --include-untracked 2>nul
-git checkout logs 2>nul || git checkout -b logs 2>nul
-copy /Y "%LOGFILE%" "%LOGFILE%" >nul 2>nul
-git add "%LOGFILE%" 2>nul
-git commit -m "Auto-log: %date% %time%" 2>nul
-git push origin logs 2>nul
-git checkout main 2>nul
-git stash pop 2>nul
+git stash --include-untracked >nul 2>&1
+git checkout logs >nul 2>&1 || git checkout -b logs >nul 2>&1
+git add "%LOGFILE%" >nul 2>&1
+git commit -m "log %date% %time%" >nul 2>&1
+git push origin logs >nul 2>&1
+git checkout main >nul 2>&1
+git stash pop >nul 2>&1
 
 pause
