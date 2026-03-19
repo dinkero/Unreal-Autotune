@@ -29,20 +29,6 @@ UnrealAutotuneAudioProcessor::UnrealAutotuneAudioProcessor()
 
     pitchDetectBuffer.setSize (1, pitchDetectSize);
     pitchShiftBuffer.setSize (2, pitchShiftBufferSize);
-
-    // --- SMOKE TEST GPU START ---
-    try {
-        ortEnv = std::make_unique<Ort::Env>(ORT_LOGGING_LEVEL_WARNING, "UnrealTest");
-        Ort::SessionOptions sessionOptions;
-        OrtCUDAProviderOptions cudaOptions;
-        cudaOptions.device_id = 0; // Karta nr 0
-        sessionOptions.AppendExecutionProvider_CUDA(cudaOptions);
-        DBG("SUKCES: CUDA ZOSTALA ZALADOWANA POMYSLNIE!");
-    }
-    catch (const std::exception& e) {
-        DBG("CUDA: " + juce::String(e.what()));
-    }
-    // --- SMOKE TEST GPU END ---
 }
 
 UnrealAutotuneAudioProcessor::~UnrealAutotuneAudioProcessor()

@@ -10,7 +10,6 @@
 
 #include <JuceHeader.h>
 #include <array>
-#include <onnxruntime_cxx_api.h>
 
 //==============================================================================
 /**
@@ -61,9 +60,6 @@ public:
 
 private:
     //==============================================================================
-    std::unique_ptr<Ort::Env> ortEnv;
-    std::unique_ptr<Ort::Session> session;
-
     // Autotune parameters
     juce::AudioParameterFloat* autotuneAmountParam = nullptr;  // 0 = dry, 1 = full
     juce::AudioParameterBool* autotuneBypassParam = nullptr;
