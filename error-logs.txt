@@ -1,6 +1,6 @@
 ======================================== 
  Build and Install Log 
- Date: 19.03.2026 12:24:54,51 
+ Date: 19.03.2026 12:25:05,52 
 ======================================== 
  
 [1/5] Pulling latest code from git... 
@@ -15,7 +15,7 @@ Found MSBuild: C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Cur
 Solution: C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune.sln 
  
 Wersja programu MSBuild 18.0.5+e22287bf1 dla .NET Framework
-Kompilacja rozpoczęła się 19.03.2026 12:24:55.
+Kompilacja rozpoczęła się 19.03.2026 12:25:06.
 
      1>Projekt „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune.sln” w węźle 1 (elementy docelowe: Build).
      1>ValidateSolutionConfiguration:
@@ -33,17 +33,17 @@ Kompilacja rozpoczęła się 19.03.2026 12:24:55.
        Link:
          Wszystkie dane wyjściowe są aktualne.
          Unreal Autotune_VST3ManifestHelper.vcxproj -> C:\Unreal Autotune\Builds\VisualStudio2026\x64\Debug\VST3 Manifest Helper\juce_vst3_helper.exe
+       FinalizeBuildStatus:
+         Usuwanie pliku „x64\Debug\VST3 Manifest Helper\Unreal A.6788D1E6.tlog\unsuccessfulbuild”.
+         Modyfikowanie „x64\Debug\VST3 Manifest Helper\Unreal A.6788D1E6.tlog\Unreal Autotune_VST3ManifestHelper.lastbuildstate”.
+     4>Kompilowanie projektu „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_VST3ManifestHelper.vcxproj” wykonane (domyślne elementy docelowe).
      1>Projekt „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune.sln” (1) kompiluje „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_SharedCode.vcxproj” (5) w węźle 2 (domyślne elementy docelowe).
      5>PrepareForBuild:
          Structured output is enabled. The formatting of compiler diagnostics will reflect the error hierarchy. See https://aka.ms/cpp/structured-output for more details.
        InitializeBuildStatus:
          Trwa tworzenie „x64\Debug\Shared Code\Unreal A.113853FE.tlog\unsuccessfulbuild”, ponieważ określono "AlwaysCreate".
          Modyfikowanie „x64\Debug\Shared Code\Unreal A.113853FE.tlog\unsuccessfulbuild”.
-     4>FinalizeBuildStatus:
-         Usuwanie pliku „x64\Debug\VST3 Manifest Helper\Unreal A.6788D1E6.tlog\unsuccessfulbuild”.
-         Modyfikowanie „x64\Debug\VST3 Manifest Helper\Unreal A.6788D1E6.tlog\Unreal Autotune_VST3ManifestHelper.lastbuildstate”.
-     4>Kompilowanie projektu „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_VST3ManifestHelper.vcxproj” wykonane (domyślne elementy docelowe).
-     5>ClCompile:
+       ClCompile:
          Wszystkie dane wyjściowe są aktualne.
          Wszystkie dane wyjściowe są aktualne.
          Wszystkie dane wyjściowe są aktualne.
@@ -79,6 +79,7 @@ Kompilacja rozpoczęła się 19.03.2026 12:24:55.
          )
          
          :VCEnd
+     6>EXEC : warning : Toolchain configuration issue! You are using a 32-bit toolchain to compile a 64-bit target on a 64-bit system. This may cause problems with the build system. To resolve this, use the x64 version of MSBuild. You can invoke it directly at: "<VisualStudioPathHere>/MSBuild/Current/Bin/amd64/MSBuild.exe" Or, use the "x64 Native Tools Command Prompt" script. [C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_VST3.vcxproj]
      1>Projekt „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune.sln” (1) kompiluje „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_StandalonePlugin.vcxproj.metaproj” (2) w węźle 1 (domyślne elementy docelowe).
      2>Projekt „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_StandalonePlugin.vcxproj.metaproj” (2) kompiluje „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_StandalonePlugin.vcxproj” (7) w węźle 1 (domyślne elementy docelowe).
      7>PrepareForBuild:
@@ -86,7 +87,6 @@ Kompilacja rozpoczęła się 19.03.2026 12:24:55.
        InitializeBuildStatus:
          Trwa tworzenie „x64\Debug\Standalone Plugin\Unreal A.D0D80EAB.tlog\unsuccessfulbuild”, ponieważ określono "AlwaysCreate".
          Modyfikowanie „x64\Debug\Standalone Plugin\Unreal A.D0D80EAB.tlog\unsuccessfulbuild”.
-     6>EXEC : warning : Toolchain configuration issue! You are using a 32-bit toolchain to compile a 64-bit target on a 64-bit system. This may cause problems with the build system. To resolve this, use the x64 version of MSBuild. You can invoke it directly at: "<VisualStudioPathHere>/MSBuild/Current/Bin/amd64/MSBuild.exe" Or, use the "x64 Native Tools Command Prompt" script. [C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_VST3.vcxproj]
      6>ClCompile:
          Wszystkie dane wyjściowe są aktualne.
        ResourceCompile:
@@ -94,9 +94,7 @@ Kompilacja rozpoczęła się 19.03.2026 12:24:55.
        Link:
          Wszystkie dane wyjściowe są aktualne.
          Unreal Autotune_VST3.vcxproj -> C:\Unreal Autotune\Builds\VisualStudio2026\x64\Debug\VST3\Unreal Autotune.dll
-     7>ClCompile:
-         Wszystkie dane wyjściowe są aktualne.
-     6>PostBuildEvent:
+       PostBuildEvent:
          copy /Y "C:\Unreal Autotune\Builds\VisualStudio2026\x64\Debug\VST3\\Unreal Autotune.dll" "C:\Unreal Autotune\Builds\VisualStudio2026\x64\Debug\VST3\\Unreal Autotune.vst3\Contents\x86_64-win\Unreal Autotune.vst3"
          set manifest_generated=0
          if "x86" == "ARM64" if "x64" == "x64" (
@@ -131,11 +129,10 @@ Kompilacja rozpoczęła się 19.03.2026 12:24:55.
          :_continue
          
          :VCEnd
-     7>ResourceCompile:
+     7>ClCompile:
          Wszystkie dane wyjściowe są aktualne.
-       Link:
+       ResourceCompile:
          Wszystkie dane wyjściowe są aktualne.
-         Unreal Autotune_StandalonePlugin.vcxproj -> C:\Unreal Autotune\Builds\VisualStudio2026\x64\Debug\Standalone Plugin\Unreal Autotune.exe
      6>PostBuildEvent:
                  1 file(s) copied.
          : Info: VST3 manifest generation is disabled for Unreal Autotune because a AMD64 manifest helper cannot run on a host system processor detected to be x86.
@@ -143,6 +140,9 @@ Kompilacja rozpoczęła się 19.03.2026 12:24:55.
          Usuwanie pliku „x64\Debug\VST3\Unreal A.CEE72610.tlog\unsuccessfulbuild”.
          Modyfikowanie „x64\Debug\VST3\Unreal A.CEE72610.tlog\Unreal Autotune_VST3.lastbuildstate”.
      6>Kompilowanie projektu „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_VST3.vcxproj” wykonane (domyślne elementy docelowe).
+     7>Link:
+         Wszystkie dane wyjściowe są aktualne.
+         Unreal Autotune_StandalonePlugin.vcxproj -> C:\Unreal Autotune\Builds\VisualStudio2026\x64\Debug\Standalone Plugin\Unreal Autotune.exe
      3>Kompilowanie projektu „C:\Unreal Autotune\Builds\VisualStudio2026\Unreal Autotune_VST3.vcxproj.metaproj” wykonane (domyślne elementy docelowe).
      7>FinalizeBuildStatus:
          Usuwanie pliku „x64\Debug\Standalone Plugin\Unreal A.D0D80EAB.tlog\unsuccessfulbuild”.
@@ -162,7 +162,7 @@ Kompilacja powiodła się.
     Ostrzeżenia: 1
     Liczba błędów: 0
 
-Czas, który upłynął: 00:00:00.48
+Czas, który upłynął: 00:00:00.27
  
 Build succeeded! 
  
