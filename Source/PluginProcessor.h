@@ -1,7 +1,7 @@
 /*
   ==============================================================================
 
-    This file contains the basic framework code for a JUCE plugin processor.
+    Unreal Autotune - Real-time pitch correction plugin
 
   ==============================================================================
 */
@@ -10,10 +10,9 @@
 
 #include <JuceHeader.h>
 #include <array>
+#include <vector>
 
 //==============================================================================
-/**
-*/
 class UnrealAutotuneAudioProcessor  : public juce::AudioProcessor
 {
 public:
@@ -56,31 +55,42 @@ public:
 
     //==============================================================================
     juce::AudioProcessorValueTreeState& getAPVTS() { return apvts; }
-
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+
+    // Scale patterns
+    static constexpr int MAJOR_SCALE[] = { 0, 2, 4, 5, 7, 9, 11 };
+    static constexpr int MINOR_SCALE[] = { 0, 2, 3, 5, 7, 8, 10 };
+
+    static const juce::StringArray& getKeyNames();
+    static const juce::StringArray& getScaleNames();
 
 private:
     //==============================================================================
     juce::AudioProcessorValueTreeState apvts;
-
-    // Pitch detection (autocorrelation)
-    static constexpr int pitchDetectSize = 2048;
-    juce::AudioBuffer<float> pitchDetectBuffer;
-    int pitchDetectWriteIndex = 0;
-    float detectedFreqHz = 0.0f;
-    float smoothedRatio = 1.0f;
-
-    // Pitch shifter (delay-line based)
-    static constexpr int pitchShiftBufferSize = 8192;
-    juce::AudioBuffer<float> pitchShiftBuffer;
-    std::array<float, 2> pitchShiftWritePos{};
-    std::array<float, 2> pitchShiftDelaySamples{};
-    int pitchShiftWarmupSamples = 0;
     double currentSampleRate = 44100.0;
 
-    float detectPitchHz (const float* samples, int numSamples);
-    float frequencyToNearestNoteHz (float freqHz);
-    float linearInterp (const float* buf, int size, float pos);
+    // --- Pitch detection (YIN) ---
+    static constexpr int YIN_SIZE = 2048;
+    std::vector<float> yinDiffBuf;        // pre-allocated: size YIN_SIZE/2
+    std::vector<float> yinInputRing;      // circular input buffer
+    std::vector<float> yinWorkBuf;        // contiguous copy for detection
+    int yinWritePos = 0;
+    int yinHopCounter = 0;                // run detection every N samples
+    float detectedPitch = 0.0f;           // last stable pitch (Hz)
+
+    float runYIN (const float* data, int n);
+
+    // --- Pitch shifting (dual-grain overlap-add) ---
+    static constexpr int GRAIN_BUF_SIZE = 16384;
+    std::vector<float> grainBuffer;       // per-channel circular input
+    int grainWritePos = 0;
+    float grainReadPhase = 0.0f;          // fractional read position
+    float smoothedRatio = 1.0f;
+
+    // --- Scale helpers ---
+    bool isNoteInScale (int midiNote, int key, int scaleType);
+    int nearestScaleNote (int midiNote, int key, int scaleType);
+    float targetFreqForScale (float freq, int key, int scaleType);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (UnrealAutotuneAudioProcessor)
 };

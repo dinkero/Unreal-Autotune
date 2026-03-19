@@ -26,11 +26,26 @@ public:
 
 private:
     UnrealAutotuneAudioProcessor& audioProcessor;
-    juce::Label amountLabel;
-    juce::Slider amountSlider;
+    
+    // Labels
+    juce::Label titleLabel;
+    juce::Label correctionLabel;
+    juce::Label speedLabel;
+    juce::Label keyLabel;
+    juce::Label scaleLabel;
+    
+    // Controls
+    juce::Slider correctionSlider;
+    juce::Slider speedSlider;
+    juce::ComboBox keyComboBox;
+    juce::ComboBox scaleComboBox;
     juce::ToggleButton bypassButton;
-
-    juce::AudioProcessorValueTreeState::SliderAttachment amountAttachment;
+    
+    // Attachments
+    juce::AudioProcessorValueTreeState::SliderAttachment correctionAttachment;
+    juce::AudioProcessorValueTreeState::SliderAttachment speedAttachment;
+    juce::AudioProcessorValueTreeState::ComboBoxAttachment keyAttachment;
+    juce::AudioProcessorValueTreeState::ComboBoxAttachment scaleAttachment;
     juce::AudioProcessorValueTreeState::ButtonAttachment bypassAttachment;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (UnrealAutotuneAudioProcessorEditor)
