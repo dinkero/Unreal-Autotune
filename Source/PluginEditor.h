@@ -1,7 +1,8 @@
 /*
   ==============================================================================
 
-    This file contains the basic framework code for a JUCE plugin editor.
+    PluginEditor.h
+    Unreal Autotune — v2 Editor
 
   ==============================================================================
 */
@@ -13,40 +14,62 @@
 
 //==============================================================================
 /**
+    Custom slider that notifies PlaybackStateManager on gesture begin/end.
 */
-class UnrealAutotuneAudioProcessorEditor  : public juce::AudioProcessorEditor
+class GestureAwareSlider : public juce::Slider
+{
+public:
+    GestureAwareSlider (PlaybackStateManager& sm) : stateManager (sm) {}
+
+    void startedDragging() override
+    {
+        stateManager.beginGesture();
+        juce::Slider::startedDragging();
+    }
+
+    void stoppedDragging() override
+    {
+        stateManager.endGesture();
+        juce::Slider::stoppedDragging();
+    }
+
+private:
+    PlaybackStateManager& stateManager;
+};
+
+//==============================================================================
+class UnrealAutotuneAudioProcessorEditor : public juce::AudioProcessorEditor
 {
 public:
     UnrealAutotuneAudioProcessorEditor (UnrealAutotuneAudioProcessor&);
     ~UnrealAutotuneAudioProcessorEditor() override;
 
-    //==============================================================================
     void paint (juce::Graphics&) override;
     void resized() override;
 
 private:
     UnrealAutotuneAudioProcessor& audioProcessor;
-    
+
     // Labels
     juce::Label titleLabel;
-    juce::Label correctionLabel;
-    juce::Label speedLabel;
+    juce::Label retuneSpeedLabel;
+    juce::Label mixLabel;
     juce::Label keyLabel;
     juce::Label scaleLabel;
-    
-    // Controls
-    juce::Slider correctionSlider;
-    juce::Slider speedSlider;
+
+    // Gesture-aware controls (notify PlaybackStateManager)
+    GestureAwareSlider retuneSpeedSlider;
+    GestureAwareSlider mixSlider;
     juce::ComboBox keyComboBox;
     juce::ComboBox scaleComboBox;
     juce::ToggleButton bypassButton;
-    
-    // Attachments
-    juce::AudioProcessorValueTreeState::SliderAttachment correctionAttachment;
-    juce::AudioProcessorValueTreeState::SliderAttachment speedAttachment;
+
+    // APVTS attachments
+    juce::AudioProcessorValueTreeState::SliderAttachment   retuneSpeedAttachment;
+    juce::AudioProcessorValueTreeState::SliderAttachment   mixAttachment;
     juce::AudioProcessorValueTreeState::ComboBoxAttachment keyAttachment;
     juce::AudioProcessorValueTreeState::ComboBoxAttachment scaleAttachment;
-    juce::AudioProcessorValueTreeState::ButtonAttachment bypassAttachment;
+    juce::AudioProcessorValueTreeState::ButtonAttachment   bypassAttachment;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (UnrealAutotuneAudioProcessorEditor)
 };

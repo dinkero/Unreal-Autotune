@@ -1,7 +1,12 @@
 /*
   ==============================================================================
 
-    Unreal Autotune - Real-time pitch correction plugin
+    PluginProcessor.h
+    Unreal Autotune — Main processor (v2, clean architecture)
+
+    The processor is an "intelligent pipe": its processBlock routes audio
+    through either the Ghost Render DSP (during knob tweaking) or the
+    AudioCacheManager (during normal playback).
 
   ==============================================================================
 */
@@ -9,8 +14,9 @@
 #pragma once
 
 #include <JuceHeader.h>
-#include <array>
-#include <vector>
+#include "PlaybackStateManager.h"
+#include "AudioCacheManager.h"
+#include "GhostRenderDSP.h"
 
 //==============================================================================
 class UnrealAutotuneAudioProcessor  : public juce::AudioProcessor
@@ -36,7 +42,6 @@ public:
 
     //==============================================================================
     const juce::String getName() const override;
-
     bool acceptsMidi() const override;
     bool producesMidi() const override;
     bool isMidiEffect() const override;
@@ -55,42 +60,31 @@ public:
 
     //==============================================================================
     juce::AudioProcessorValueTreeState& getAPVTS() { return apvts; }
+    PlaybackStateManager& getStateManager() { return stateManager; }
+
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
-    // Scale patterns
-    static constexpr int MAJOR_SCALE[] = { 0, 2, 4, 5, 7, 9, 11 };
-    static constexpr int MINOR_SCALE[] = { 0, 2, 3, 5, 7, 8, 10 };
+    // Parameter ID constants
+    static constexpr const char* PARAM_RETUNE_SPEED  = "retuneSpeed";
+    static constexpr const char* PARAM_KEY           = "key";
+    static constexpr const char* PARAM_SCALE         = "scale";
+    static constexpr const char* PARAM_MIX           = "mix";
+    static constexpr const char* PARAM_BYPASS        = "bypass";
 
     static const juce::StringArray& getKeyNames();
     static const juce::StringArray& getScaleNames();
 
+    /** Returns all parameter IDs that should trigger ghost-render mode. */
+    static juce::StringArray getTweakableParamIDs();
+
 private:
     //==============================================================================
     juce::AudioProcessorValueTreeState apvts;
+    PlaybackStateManager stateManager;
+    AudioCacheManager    cacheManager;
+    GhostRenderDSP       ghostDSP;
+
     double currentSampleRate = 44100.0;
-
-    // --- Pitch detection (YIN) ---
-    static constexpr int YIN_SIZE = 2048;
-    std::vector<float> yinDiffBuf;        // pre-allocated: size YIN_SIZE/2
-    std::vector<float> yinInputRing;      // circular input buffer
-    std::vector<float> yinWorkBuf;        // contiguous copy for detection
-    int yinWritePos = 0;
-    int yinHopCounter = 0;                // run detection every N samples
-    float detectedPitch = 0.0f;           // last stable pitch (Hz)
-
-    float runYIN (const float* data, int n);
-
-    // --- Pitch shifting (dual-grain overlap-add) ---
-    static constexpr int GRAIN_BUF_SIZE = 16384;
-    std::vector<float> grainBuffer;       // per-channel circular input
-    int grainWritePos = 0;
-    float grainReadPhase = 0.0f;          // fractional read position
-    float smoothedRatio = 1.0f;
-
-    // --- Scale helpers ---
-    bool isNoteInScale (int midiNote, int key, int scaleType);
-    int nearestScaleNote (int midiNote, int key, int scaleType);
-    float targetFreqForScale (float freq, int key, int scaleType);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (UnrealAutotuneAudioProcessor)
 };

@@ -10,7 +10,20 @@
             file="Source/PluginProcessor.h"/>
       <FILE id="yKAgjV" name="PluginEditor.cpp" compile="1" resource="0"
             file="Source/PluginEditor.cpp"/>
-      <FILE id="D5lTvI" name="PluginEditor.h" compile="0" resource="0" file="Source/PluginEditor.h"/>
+      <FILE id="D5lTvI" name="PluginEditor.h" compile="0" resource="0"
+            file="Source/PluginEditor.h"/>
+      <FILE id="PSM_cpp" name="PlaybackStateManager.cpp" compile="1" resource="0"
+            file="Source/PlaybackStateManager.cpp"/>
+      <FILE id="PSM_h" name="PlaybackStateManager.h" compile="0" resource="0"
+            file="Source/PlaybackStateManager.h"/>
+      <FILE id="ACM_cpp" name="AudioCacheManager.cpp" compile="1" resource="0"
+            file="Source/AudioCacheManager.cpp"/>
+      <FILE id="ACM_h" name="AudioCacheManager.h" compile="0" resource="0"
+            file="Source/AudioCacheManager.h"/>
+      <FILE id="GRD_cpp" name="GhostRenderDSP.cpp" compile="1" resource="0"
+            file="Source/GhostRenderDSP.cpp"/>
+      <FILE id="GRD_h" name="GhostRenderDSP.h" compile="0" resource="0"
+            file="Source/GhostRenderDSP.h"/>
     </GROUP>
   </MAINGROUP>
   <MODULES>
