@@ -116,11 +116,13 @@ void UnrealAutotuneAudioProcessor::prepareToPlay (double sampleRate, int samples
 {
     currentSampleRate = sampleRate;
     ghostDSP.prepare (sampleRate, samplesPerBlock);
+    timbreHarvester.prepare (sampleRate, samplesPerBlock);
 }
 
 void UnrealAutotuneAudioProcessor::releaseResources()
 {
     ghostDSP.release();
+    timbreHarvester.release();
 }
 
 #ifndef JucePlugin_PreferredChannelConfigurations
@@ -184,6 +186,16 @@ void UnrealAutotuneAudioProcessor::processBlock (juce::AudioBuffer<float>& buffe
     // ---- BYPASS: do nothing ----
     if (bypass || mix < 0.01f || numIn <= 0 || N <= 0)
         return;
+
+    // ---- TIMBRE HARVESTING (Section 2A) ----
+    // Feed the raw, unprocessed input to the TimbreHarvester BEFORE
+    // any DSP modifies the signal.  The harvester's three-stage gate
+    // (RMS, Spectral Centroid, ZCR) will decide whether to keep or
+    // reject each block.  This runs in O(n) with zero allocations.
+    timbreHarvester.processBlock (buffer);
+
+    // TODO (future step): when timbreHarvester.profileReady() flips to true,
+    // notify IPC layer to ship the reference to the Python backend.
 
     // ---- ROUTING DECISION (Section 4A) ----
     if (stateManager.isUserTweaking())

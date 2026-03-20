@@ -24,6 +24,10 @@
             file="Source/GhostRenderDSP.cpp"/>
       <FILE id="GRD_h" name="GhostRenderDSP.h" compile="0" resource="0"
             file="Source/GhostRenderDSP.h"/>
+      <FILE id="TH_cpp" name="TimbreHarvester.cpp" compile="1" resource="0"
+            file="Source/TimbreHarvester.cpp"/>
+      <FILE id="TH_h" name="TimbreHarvester.h" compile="0" resource="0"
+            file="Source/TimbreHarvester.h"/>
     </GROUP>
   </MAINGROUP>
   <MODULES>
