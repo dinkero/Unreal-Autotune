@@ -100,7 +100,7 @@ void UnrealAutotuneAudioProcessorEditor::paint (juce::Graphics& g)
     // Version tag
     g.setColour (juce::Colour (0xff484f58));
     g.setFont (juce::FontOptions (10.0f));
-    g.drawText ("v2.0 — Architecture Clean Slate", getLocalBounds().removeFromBottom (16),
+    g.drawText ("v2.0 - Architecture Clean Slate", getLocalBounds().removeFromBottom (16),
                 juce::Justification::centredRight, false);
 }
 
