@@ -17,6 +17,7 @@
 #include "PlaybackStateManager.h"
 #include "AudioCacheManager.h"
 #include "GhostRenderDSP.h"
+#include "TimbreHarvester.h"
 
 //==============================================================================
 class UnrealAutotuneAudioProcessor  : public juce::AudioProcessor
@@ -83,6 +84,7 @@ private:
     PlaybackStateManager stateManager;
     AudioCacheManager    cacheManager;
     GhostRenderDSP       ghostDSP;
+    TimbreHarvester      timbreHarvester;
 
     double currentSampleRate = 44100.0;
 
