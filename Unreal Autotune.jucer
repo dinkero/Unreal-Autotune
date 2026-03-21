@@ -53,10 +53,14 @@
   </MODULES>
   <JUCEOPTIONS JUCE_STRICT_REFCOUNTEDPOINTER="1" JUCE_VST3_CAN_REPLACE_VST2="0"/>
   <EXPORTFORMATS>
-    <VS2026 targetFolder="Builds/VisualStudio2026">
+    <VS2026 targetFolder="Builds/VisualStudio2026" externalLibraries="libzmq-v143-mt-4_3_6.lib">
       <CONFIGURATIONS>
-        <CONFIGURATION isDebug="1" name="Debug" targetName="Unreal Autotune"/>
-        <CONFIGURATION isDebug="0" name="Release" targetName="Unreal Autotune"/>
+        <CONFIGURATION isDebug="1" name="Debug" targetName="Unreal Autotune"
+                       headerPath="C:\Libraries\zmq\include"
+                       libraryPath="C:\Libraries\zmq\lib"/>
+        <CONFIGURATION isDebug="0" name="Release" targetName="Unreal Autotune"
+                       headerPath="C:\Libraries\zmq\include"
+                       libraryPath="C:\Libraries\zmq\lib"/>
       </CONFIGURATIONS>
       <MODULEPATHS>
         <MODULEPATH id="juce_audio_basics" path="../../JUCE/modules"/>
