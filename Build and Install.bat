@@ -49,23 +49,30 @@ if errorlevel 1 (
 echo Build OK >> "%LOGFILE%"
 echo Build OK!
 
-REM ===== Copy ZMQ DLL to VST3 bundle =====
-echo Copying ZMQ DLL to VST3 bundle... >> "%LOGFILE%"
+REM ===== Copy ALL vcpkg DLLs to VST3 bundle (so FL Studio finds them) =====
+echo Copying vcpkg DLLs to VST3 bundle... >> "%LOGFILE%"
 set "VST3BIN=%~dp0Builds\VisualStudio2026\x64\Debug\VST3\Unreal Autotune.vst3\Contents\x86_64-win"
 
-REM Try vcpkg first
-set "ZMQDLL="
-for %%f in ("C:\vcpkg\installed\x64-windows\bin\libzmq-*.dll") do set "ZMQDLL=%%f"
-if not defined ZMQDLL for %%f in ("C:\vcpkg\installed\x64-windows\debug\bin\libzmq-*.dll") do set "ZMQDLL=%%f"
-
-if defined ZMQDLL (
-    if exist "%VST3BIN%" (
-        copy /Y "%ZMQDLL%" "%VST3BIN%\" >> "%LOGFILE%" 2>&1
-        echo Copied ZMQ DLL: %ZMQDLL% >> "%LOGFILE%"
+if exist "%VST3BIN%" (
+    REM Copy from vcpkg debug bin (for Debug builds)
+    if exist "C:\vcpkg\installed\x64-windows\debug\bin" (
+        for %%f in ("C:\vcpkg\installed\x64-windows\debug\bin\*.dll") do (
+            copy /Y "%%f" "%VST3BIN%\" >> "%LOGFILE%" 2>&1
+        )
+        echo Copied vcpkg debug DLLs >> "%LOGFILE%"
     )
+    REM Also try release bin as fallback
+    if exist "C:\vcpkg\installed\x64-windows\bin" (
+        for %%f in ("C:\vcpkg\installed\x64-windows\bin\*.dll") do (
+            copy /Y "%%f" "%VST3BIN%\" >> "%LOGFILE%" 2>&1
+        )
+        echo Copied vcpkg release DLLs >> "%LOGFILE%"
+    )
+
+    echo Files in VST3 bundle: >> "%LOGFILE%"
+    dir "%VST3BIN%" /b >> "%LOGFILE%" 2>&1
 ) else (
-    echo WARNING: libzmq DLL not found in vcpkg. Plugin may fail to load in FL Studio. >> "%LOGFILE%"
-    echo WARNING: libzmq DLL not found. See SETUP_ZMQ.md.
+    echo WARNING: VST3 bundle dir not found >> "%LOGFILE%"
 )
 echo. >> "%LOGFILE%"
 
