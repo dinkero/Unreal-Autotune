@@ -19,17 +19,16 @@ IPCConnector::IPCConnector (AudioCacheManager& cache, int pktSize)
 
 IPCConnector::~IPCConnector()
 {
-    stopThread (2000);   // wait up to 2 s for clean shutdown
+    stopThread (2000);
 }
 
 //==============================================================================
-void IPCConnector::prepare (double sr, int maxBlockSize, int numCh)
+void IPCConnector::prepare (double sr, int /*maxBlockSize*/, int numCh)
 {
     sampleRate   = sr;
     channelCount = numCh;
 
-    // ---- Size the interleaved FIFO to hold several render packets ----
-    // Capacity = 4 full packets × numCh × packetSize (interleaved samples)
+    // Size the interleaved FIFO to hold several render packets
     const int interleavedCapacity = 4 * channelCount * packetSize;
     fifoCapacity = interleavedCapacity;
 
@@ -47,7 +46,6 @@ void IPCConnector::prepare (double sr, int maxBlockSize, int numCh)
     // Worker-side packet buffer
     workerPacket.setSize (channelCount, packetSize, false, true, false);
 
-    // Start the worker thread (low priority so it doesn't steal RT time)
     if (!isThreadRunning())
         startThread (juce::Thread::Priority::low);
 }
@@ -60,132 +58,126 @@ void IPCConnector::release()
 
 //==============================================================================
 //  pushBlock — called from processBlock (audio thread)
-//
-//  Writes the block's interleaved samples into the lock-free FIFO.
-//  Tracks accumulated count; when a full packet is ready, pushes
-//  metadata and notifies the worker thread.
-//
-//  100% RT-safe: AbstractFifo uses only atomic operations.
+//  Uses JUCE 8 AbstractFifo ScopedWrite/ScopedRead API.
 //==============================================================================
 void IPCConnector::pushBlock (const juce::AudioBuffer<float>& buffer,
                                const CacheKey& key)
 {
     if (fifoCapacity <= 0)
-        return;   // not prepared yet
+        return;
 
     const int n   = buffer.getNumSamples();
     const int nCh = juce::jmin (buffer.getNumChannels(), channelCount);
-
-    // How many interleaved samples to write
     const int interleaved = n * nCh;
 
-    // Check there is room in the FIFO
     if (fifo.getFreeSpace() < interleaved)
-        return;   // overrun protection — drop this block rather than block RT
+        return;   // overrun — drop rather than block
 
-    // Grab the first block's key as the packet key
     if (accumulatedSamples == 0)
         currentPacketKey = key;
 
-    // Write interleaved into FIFO
-    int start1, size1, start2, size2;
-    fifo.prepareToWrite (interleaved, start1, size1, start2, size2);
-
-    // Fill region 1
-    for (int i = 0; i < size1; )
+    // Write interleaved samples into FIFO using JUCE 8 scoped API
     {
-        int sample = (start1 + i) / nCh;
-        int ch     = (start1 + i) % nCh;
-        fifoBuffer[static_cast<size_t> (start1 + i)] =
-            (ch < buffer.getNumChannels()) ? buffer.getReadPointer (ch)[sample] : 0.0f;
-        ++i;
-    }
-    // Fill region 2
-    for (int i = 0; i < size2; )
-    {
-        int sample = (start2 + i) / nCh;
-        int ch     = (start2 + i) % nCh;
-        fifoBuffer[static_cast<size_t> (start2 + i)] =
-            (ch < buffer.getNumChannels()) ? buffer.getReadPointer (ch)[sample] : 0.0f;
-        ++i;
-    }
+        auto scope = fifo.write (interleaved);
 
-    fifo.finishedWrite (interleaved);
-    accumulatedSamples += n;
-
-    // ---- Check if a full packet is ready ----
-    if (accumulatedSamples >= packetSize)
-    {
-        // Push metadata
-        int ms1, ms2;
-        if (metaFifo.getFreeSpace() >= 1)
+        // Write region 1
+        for (int i = 0; i < scope.blockSize1; ++i)
         {
-            metaFifo.prepareToWrite (1, ms1, ms2);
-            metaRing[ms1].cacheKey    = currentPacketKey;
-            metaRing[ms1].numChannels = nCh;
-            metaRing[ms1].numSamples  = packetSize;
-            metaFifo.finishedWrite (1);
-
-            pendingPackets.fetch_add (1, std::memory_order_release);
-            notify();  // wake the worker thread
+            int sampleIdx = i / nCh;
+            int ch        = i % nCh;
+            fifoBuffer[static_cast<size_t> (scope.startIndex1 + i)] =
+                (ch < buffer.getNumChannels() && sampleIdx < n)
+                    ? buffer.getReadPointer (ch)[sampleIdx] : 0.0f;
         }
 
-        accumulatedSamples -= packetSize;   // keep remainder for next packet
+        // Write region 2
+        for (int i = 0; i < scope.blockSize2; ++i)
+        {
+            int sampleIdx = (scope.blockSize1 + i) / nCh;
+            int ch        = (scope.blockSize1 + i) % nCh;
+            fifoBuffer[static_cast<size_t> (scope.startIndex2 + i)] =
+                (ch < buffer.getNumChannels() && sampleIdx < n)
+                    ? buffer.getReadPointer (ch)[sampleIdx] : 0.0f;
+        }
+    }
+
+    accumulatedSamples += n;
+
+    // Check if a full packet is ready
+    if (accumulatedSamples >= packetSize)
+    {
+        if (metaFifo.getFreeSpace() >= 1)
+        {
+            auto metaScope = metaFifo.write (1);
+            if (metaScope.blockSize1 > 0)
+            {
+                metaRing[metaScope.startIndex1].cacheKey    = currentPacketKey;
+                metaRing[metaScope.startIndex1].numChannels = nCh;
+                metaRing[metaScope.startIndex1].numSamples  = packetSize;
+            }
+
+            pendingPackets.fetch_add (1, std::memory_order_release);
+            notify();
+        }
+
+        accumulatedSamples -= packetSize;
     }
 }
 
 //==============================================================================
 //  Worker thread — run()
-//  Wakes when notify() is called, drains available packets.
 //==============================================================================
 void IPCConnector::run()
 {
     while (!threadShouldExit())
     {
-        wait (500);   // sleep up to 500 ms; woken early by notify()
+        wait (500);
 
         while (metaFifo.getNumReady() > 0 && !threadShouldExit())
         {
-            // ---- Dequeue metadata ----
-            int ms1, ms2;
-            metaFifo.prepareToRead (1, ms1, ms2);
-            const RenderRequest req = metaRing[ms1];
-            metaFifo.finishedRead (1);
+            // Dequeue metadata
+            RenderRequest req;
+            {
+                auto metaScope = metaFifo.read (1);
+                if (metaScope.blockSize1 > 0)
+                    req = metaRing[metaScope.startIndex1];
+                else
+                    continue;
+            }
 
             const int interleaved = req.numChannels * req.numSamples;
 
-            // ---- Dequeue audio samples from FIFO ----
             if (fifo.getNumReady() < interleaved)
-            {
-                // Not enough samples yet — this shouldn't happen if sizes match,
-                // but handle gracefully
                 continue;
-            }
 
-            int fs1, fsize1, fs2, fsize2;
-            fifo.prepareToRead (interleaved, fs1, fsize1, fs2, fsize2);
-
-            // Copy into workerPacket (de-interleave)
-            auto deinterleave = [&] (int fifoStart, int count)
+            // Dequeue audio
             {
-                for (int i = 0; i < count; ++i)
+                auto audioScope = fifo.read (interleaved);
+
+                // De-interleave region 1
+                for (int i = 0; i < audioScope.blockSize1; ++i)
                 {
-                    int idx    = fifoStart + i;
-                    int sample = i / req.numChannels;
-                    int ch     = i % req.numChannels;
-                    if (sample < workerPacket.getNumSamples() && ch < workerPacket.getNumChannels())
-                        workerPacket.getWritePointer (ch)[sample] = fifoBuffer[static_cast<size_t> (idx)];
+                    int sampleIdx = i / req.numChannels;
+                    int ch        = i % req.numChannels;
+                    if (sampleIdx < workerPacket.getNumSamples() && ch < workerPacket.getNumChannels())
+                        workerPacket.getWritePointer (ch)[sampleIdx] =
+                            fifoBuffer[static_cast<size_t> (audioScope.startIndex1 + i)];
                 }
-            };
 
-            deinterleave (fs1, fsize1);
-            deinterleave (fs2, fsize2);
-
-            fifo.finishedRead (interleaved);
+                // De-interleave region 2
+                for (int i = 0; i < audioScope.blockSize2; ++i)
+                {
+                    int globalIdx = audioScope.blockSize1 + i;
+                    int sampleIdx = globalIdx / req.numChannels;
+                    int ch        = globalIdx % req.numChannels;
+                    if (sampleIdx < workerPacket.getNumSamples() && ch < workerPacket.getNumChannels())
+                        workerPacket.getWritePointer (ch)[sampleIdx] =
+                            fifoBuffer[static_cast<size_t> (audioScope.startIndex2 + i)];
+                }
+            }
 
             pendingPackets.fetch_sub (1, std::memory_order_release);
 
-            // ---- Dispatch to Python backend ----
             sendToPython (workerPacket, req.cacheKey);
         }
     }
@@ -201,23 +193,15 @@ void IPCConnector::sendToPython (const juce::AudioBuffer<float>& packetData,
 
     // TODO: ZeroMQ / Mmap transfer
     //
-    // Step A: Serialise packetData into a shared memory buffer or ZMQ message.
-    //
-    // Step B: Send CacheKey (hash, position, bpm) as metadata header.
-    //
-    // Step C: Python backend receives the packet, runs AI inference,
-    //         serialises the result and sends it back.
-    //
+    // Step A: Serialise packetData into shared memory or ZMQ message.
+    // Step B: Send CacheKey as metadata header.
+    // Step C: Python backend runs AI inference and returns rendered audio.
     // Step D: On receiving the result:
     //         CachedBlock result;
     //         result.numChannels = packetData.getNumChannels();
     //         result.numSamples  = packetData.getNumSamples();
     //         result.samples = <deserialised rendered audio>;
     //         cacheManager.storeBlock (key, std::move (result));
-    //
-    // For now, this method is a no-op.
-    // When implemented, it will store the AI output back into the cache,
-    // so the next playback of this fragment hits PATH B (0ms latency).
 
-    DBG ("IPCConnector: sendToPython() called — TODO: implement ZeroMQ/mmap transfer");
+    DBG ("IPCConnector: sendToPython() — packet ready, TODO: ZeroMQ/mmap");
 }
