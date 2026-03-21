@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <JUCERPROJECT id="jlEC4A" name="Unreal Autotune" projectType="audioplug" useAppConfig="0"
-              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1">
+              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1"
+              companyName="dinkero" companyCopyright="dinkero"
+              companyWebsite="https://github.com/dinkero"
+              pluginManufacturer="dinkero"
+              bundleIdentifier="com.dinkero.UnrealAutotune">
   <MAINGROUP id="iRGMzl" name="Unreal Autotune">
     <GROUP id="{0F2B70A7-7996-5D36-DF21-1448A07789C0}" name="Source">
       <FILE id="BvXrJ3" name="PluginProcessor.cpp" compile="1" resource="0"
