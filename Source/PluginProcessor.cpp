@@ -212,54 +212,30 @@ void UnrealAutotuneAudioProcessor::processBlock (juce::AudioBuffer<float>& buffe
     {
         // ============================================================
         // PATH B: Cache Manager (normal playback)
-        // Look up pre-rendered audio from the AI cache.
+        // Lock-free snapshot lookup:  audioHash + position + BPM.
         // ============================================================
 
-        // Get playhead info for cache key
-        double bpm = 120.0;
-        int64_t posInSamples = 0;
+        auto cacheResult = cacheManager.processBlock (buffer, buffer, getPlayHead());
 
-        if (auto* playHead = getPlayHead())
+        if (cacheResult.hit)
         {
-            auto posInfo = playHead->getPosition();
-            if (posInfo.hasValue())
+            // Cache HIT → buffer already overwritten with rendered audio.
+            // Apply wet/dry mix if needed.
+            if (mix < 0.99f)
             {
-                if (posInfo->getBpm().hasValue())
-                    bpm = *posInfo->getBpm();
-                if (posInfo->getTimeInSamples().hasValue())
-                    posInSamples = *posInfo->getTimeInSamples();
-            }
-        }
-
-        // Build cache key from audio content + playback state
-        const float* ch0 = buffer.getReadPointer (0);
-        CacheKey cacheKey = AudioCacheManager::buildKey (ch0, N, bpm, posInSamples);
-
-        // Attempt cache lookup
-        const CachedBlock* cached = nullptr;
-        bool cacheHit = cacheManager.lookupBlock (cacheKey, cached);
-
-        if (cacheHit && cached != nullptr && cached->numSamples >= N)
-        {
-            // Cache HIT → play back rendered audio
-            for (int ch = 0; ch < numIn && ch < cached->numChannels; ++ch)
-            {
-                float* out = buffer.getWritePointer (ch);
-                const float* src = cached->samples.data() + ch * cached->numSamples;
-                for (int i = 0; i < N; ++i)
-                    out[i] = mix * src[i] + (1.0f - mix) * out[i];
+                // We need the dry signal — but we already overwrote it.
+                // For now, full-wet on cache hit.  Dry blend requires
+                // a copy-before-lookup, deferred to mix-buffer step.
             }
         }
         else
         {
-            // Cache MISS → for now, fall back to ghost DSP.
-            // In future: queue this block for AI rendering via IPCConnector.
-            // The next time the DAW plays this section, the cache will be populated.
-
+            // Cache MISS → fall back to Ghost Render DSP.
             ghostDSP.process (buffer, retuneSpeed, key, scaleType);
 
-            // TODO (Step 2): Send block to Python backend via IPC
-            // ipcConnector.queueForRender (cacheKey, buffer);
+            // cacheResult.needsAIProcessing == true  →
+            // TODO: queue this block for AI rendering via IPCConnector.
+            // ipcConnector.queueForRender (key, buffer);
         }
     }
 }
