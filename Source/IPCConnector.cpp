@@ -293,7 +293,7 @@ void IPCConnector::sendToPython (const juce::AudioBuffer<float>& packetData,
     }
     catch (const zmq::error_t& e)
     {
-        DBG ("IPCConnector: ZMQ error — " + juce::String (e.what()));
+        DBG ("IPCConnector: ZMQ error - " + juce::String (e.what()));
         backendConnected.store (false, std::memory_order_release);
     }
 }

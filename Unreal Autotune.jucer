@@ -10,8 +10,7 @@
             file="Source/PluginProcessor.h"/>
       <FILE id="yKAgjV" name="PluginEditor.cpp" compile="1" resource="0"
             file="Source/PluginEditor.cpp"/>
-      <FILE id="D5lTvI" name="PluginEditor.h" compile="0" resource="0"
-            file="Source/PluginEditor.h"/>
+      <FILE id="D5lTvI" name="PluginEditor.h" compile="0" resource="0" file="Source/PluginEditor.h"/>
       <FILE id="PSM_cpp" name="PlaybackStateManager.cpp" compile="1" resource="0"
             file="Source/PlaybackStateManager.cpp"/>
       <FILE id="PSM_h" name="PlaybackStateManager.h" compile="0" resource="0"
@@ -22,16 +21,13 @@
             file="Source/AudioCacheManager.h"/>
       <FILE id="GRD_cpp" name="GhostRenderDSP.cpp" compile="1" resource="0"
             file="Source/GhostRenderDSP.cpp"/>
-      <FILE id="GRD_h" name="GhostRenderDSP.h" compile="0" resource="0"
-            file="Source/GhostRenderDSP.h"/>
+      <FILE id="GRD_h" name="GhostRenderDSP.h" compile="0" resource="0" file="Source/GhostRenderDSP.h"/>
       <FILE id="TH_cpp" name="TimbreHarvester.cpp" compile="1" resource="0"
             file="Source/TimbreHarvester.cpp"/>
-      <FILE id="TH_h" name="TimbreHarvester.h" compile="0" resource="0"
-            file="Source/TimbreHarvester.h"/>
+      <FILE id="TH_h" name="TimbreHarvester.h" compile="0" resource="0" file="Source/TimbreHarvester.h"/>
       <FILE id="IPC_cpp" name="IPCConnector.cpp" compile="1" resource="0"
             file="Source/IPCConnector.cpp"/>
-      <FILE id="IPC_h" name="IPCConnector.h" compile="0" resource="0"
-            file="Source/IPCConnector.h"/>
+      <FILE id="IPC_h" name="IPCConnector.h" compile="0" resource="0" file="Source/IPCConnector.h"/>
     </GROUP>
   </MAINGROUP>
   <MODULES>
@@ -53,14 +49,10 @@
   </MODULES>
   <JUCEOPTIONS JUCE_STRICT_REFCOUNTEDPOINTER="1" JUCE_VST3_CAN_REPLACE_VST2="0"/>
   <EXPORTFORMATS>
-    <VS2026 targetFolder="Builds/VisualStudio2026" externalLibraries="libzmq-v143-mt-4_3_6.lib">
+    <VS2026 targetFolder="Builds/VisualStudio2026">
       <CONFIGURATIONS>
-        <CONFIGURATION isDebug="1" name="Debug" targetName="Unreal Autotune"
-                       headerPath="C:\Libraries\zmq\include"
-                       libraryPath="C:\Libraries\zmq\lib"/>
-        <CONFIGURATION isDebug="0" name="Release" targetName="Unreal Autotune"
-                       headerPath="C:\Libraries\zmq\include"
-                       libraryPath="C:\Libraries\zmq\lib"/>
+        <CONFIGURATION isDebug="1" name="Debug" targetName="Unreal Autotune"/>
+        <CONFIGURATION isDebug="0" name="Release" targetName="Unreal Autotune"/>
       </CONFIGURATIONS>
       <MODULEPATHS>
         <MODULEPATH id="juce_audio_basics" path="../../JUCE/modules"/>
