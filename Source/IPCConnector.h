@@ -13,15 +13,23 @@
 
 #pragma once
 
+// Define UNREAL_USE_ZMQ=1 in your build to enable ZeroMQ IPC.
+// When disabled, sendToPython() is a no-op and the plugin loads
+// without requiring libzmq.dll.
+#ifndef UNREAL_USE_ZMQ
+  #define UNREAL_USE_ZMQ 0
+#endif
+
 #include <JuceHeader.h>
 #include "AudioCacheManager.h"
 #include <vector>
 #include <atomic>
 #include <memory>
 
+#if UNREAL_USE_ZMQ
 // Forward-declare ZMQ types to avoid exposing zmq.hpp in the header.
-// The actual #include <zmq.hpp> is only in IPCConnector.cpp.
 namespace zmq { class context_t; class socket_t; }
+#endif
 
 //==============================================================================
 struct RenderRequest
@@ -72,8 +80,10 @@ private:
     int    channelCount = 2;
 
     // ---- ZeroMQ context and socket (owned by worker thread) ----
+#if UNREAL_USE_ZMQ
     std::unique_ptr<zmq::context_t> zmqContext;
     std::unique_ptr<zmq::socket_t>  zmqSocket;
+#endif
     std::atomic<bool>               backendConnected { false };
 
     // ---- Lock-free ring buffer (audio thread → worker) ----

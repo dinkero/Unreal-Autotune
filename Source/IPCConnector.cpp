@@ -2,13 +2,20 @@
   ==============================================================================
 
     IPCConnector.cpp
-    Unreal Autotune — ZeroMQ IPC Implementation
+    Unreal Autotune — Asynchronous Audio IPC
+
+    When UNREAL_USE_ZMQ=1: uses ZeroMQ REQ/REP for C++ ↔ Python IPC.
+    When UNREAL_USE_ZMQ=0: sendToPython() is a no-op; plugin loads without libzmq.
 
   ==============================================================================
 */
 
 #include "IPCConnector.h"
-#include <zmq.hpp>
+
+#if UNREAL_USE_ZMQ
+  #include <zmq.hpp>
+#endif
+
 #include <string>
 #include <sstream>
 
@@ -24,9 +31,10 @@ IPCConnector::~IPCConnector()
 {
     stopThread (2000);
 
-    // Close ZMQ socket and context
+#if UNREAL_USE_ZMQ
     zmqSocket.reset();
     zmqContext.reset();
+#endif
 }
 
 //==============================================================================
@@ -35,7 +43,6 @@ void IPCConnector::prepare (double sr, int /*maxBlockSize*/, int numCh)
     sampleRate   = sr;
     channelCount = numCh;
 
-    // Size the interleaved FIFO
     const int interleavedCapacity = 4 * channelCount * packetSize;
     fifoCapacity = interleavedCapacity;
 
@@ -51,19 +58,15 @@ void IPCConnector::prepare (double sr, int /*maxBlockSize*/, int numCh)
 
     workerPacket.setSize (channelCount, packetSize, false, true, false);
 
-    // ---- Initialize ZeroMQ ----
+#if UNREAL_USE_ZMQ
+    // Initialize ZeroMQ
     try
     {
         zmqContext = std::make_unique<zmq::context_t> (1);
         zmqSocket = std::make_unique<zmq::socket_t> (*zmqContext, zmq::socket_type::req);
 
-        // Set receive timeout to 3000 ms — prevents hanging if Python crashes
         zmqSocket->set (zmq::sockopt::rcvtimeo, 3000);
-
-        // Set send timeout to 1000 ms
         zmqSocket->set (zmq::sockopt::sndtimeo, 1000);
-
-        // Set linger to 0 — don't wait on close
         zmqSocket->set (zmq::sockopt::linger, 0);
 
         zmqSocket->connect ("tcp://127.0.0.1:5555");
@@ -71,13 +74,17 @@ void IPCConnector::prepare (double sr, int /*maxBlockSize*/, int numCh)
         backendConnected.store (true, std::memory_order_release);
         DBG ("IPCConnector: ZMQ connected to tcp://127.0.0.1:5555");
     }
-    catch (const zmq::error_t& e)
+    catch (const std::exception& e)
     {
         DBG ("IPCConnector: ZMQ init failed — " + juce::String (e.what()));
         backendConnected.store (false, std::memory_order_release);
         zmqSocket.reset();
         zmqContext.reset();
     }
+#else
+    DBG ("IPCConnector: ZMQ disabled (UNREAL_USE_ZMQ=0). sendToPython() is a no-op.");
+    backendConnected.store (false, std::memory_order_release);
+#endif
 
     if (!isThreadRunning())
         startThread (juce::Thread::Priority::low);
@@ -87,8 +94,10 @@ void IPCConnector::release()
 {
     stopThread (2000);
 
+#if UNREAL_USE_ZMQ
     zmqSocket.reset();
     zmqContext.reset();
+#endif
     backendConnected.store (false, std::memory_order_release);
 
     fifoBuffer.clear();
@@ -210,16 +219,12 @@ void IPCConnector::run()
 }
 
 //==============================================================================
-//  sendToPython — ZeroMQ REQ/REP multipart message
-//
-//  Part 1: Metadata string   "hash|position|bpm|channels|samples"
-//  Part 2: Raw float bytes   (numChannels × numSamples × sizeof(float))
-//
-//  Response: Raw float bytes (same size) — rendered audio from Python.
+//  sendToPython
 //==============================================================================
 void IPCConnector::sendToPython (const juce::AudioBuffer<float>& packetData,
                                   const CacheKey& key)
 {
+#if UNREAL_USE_ZMQ
     if (zmqSocket == nullptr)
         return;
 
@@ -229,7 +234,7 @@ void IPCConnector::sendToPython (const juce::AudioBuffer<float>& packetData,
 
     try
     {
-        // ---- Part 1: Metadata ----
+        // Part 1: Metadata
         std::ostringstream meta;
         meta << key.audioHash << "|"
              << key.positionInSamples << "|"
@@ -240,22 +245,20 @@ void IPCConnector::sendToPython (const juce::AudioBuffer<float>& packetData,
         std::string metaStr = meta.str();
         zmq::message_t metaMsg (metaStr.data(), metaStr.size());
 
-        // ---- Part 2: Raw audio bytes (interleaved: ch0_s0, ch1_s0, ch0_s1, …) ----
+        // Part 2: Raw audio (interleaved)
         std::vector<float> interleaved (static_cast<size_t> (totalFloats));
         for (int i = 0; i < nSamples; ++i)
-        {
             for (int ch = 0; ch < nCh; ++ch)
                 interleaved[static_cast<size_t> (i * nCh + ch)] = packetData.getReadPointer (ch)[i];
-        }
 
         zmq::message_t audioMsg (interleaved.data(),
                                   static_cast<size_t> (totalFloats) * sizeof (float));
 
-        // ---- Send multipart (metadata + audio) ----
+        // Send multipart
         zmqSocket->send (metaMsg, zmq::send_flags::sndmore);
         zmqSocket->send (audioMsg, zmq::send_flags::none);
 
-        // ---- Receive response (rendered audio bytes) ----
+        // Receive response
         zmq::message_t reply;
         auto recvResult = zmqSocket->recv (reply, zmq::recv_flags::none);
 
@@ -268,14 +271,13 @@ void IPCConnector::sendToPython (const juce::AudioBuffer<float>& packetData,
 
         backendConnected.store (true, std::memory_order_release);
 
-        // ---- Reconstruct CachedBlock from response ----
+        // Reconstruct CachedBlock
         const auto* responseData = static_cast<const float*> (reply.data());
         const int responseFloats = static_cast<int> (reply.size() / sizeof (float));
 
         if (responseFloats < totalFloats)
         {
-            DBG ("IPCConnector: Response too small (" + juce::String (responseFloats)
-                 + " floats, expected " + juce::String (totalFloats) + ")");
+            DBG ("IPCConnector: Response too small");
             return;
         }
 
@@ -284,16 +286,18 @@ void IPCConnector::sendToPython (const juce::AudioBuffer<float>& packetData,
         result.numSamples  = nSamples;
         result.samples.assign (responseData, responseData + totalFloats);
 
-        // ---- Store in cache (thread-safe, not RT) ----
         cacheManager.storeBlock (key, std::move (result));
 
-        DBG ("IPCConnector: Block rendered and cached — hash="
-             + juce::String (static_cast<int64_t> (key.audioHash))
-             + " pos=" + juce::String (key.positionInSamples));
+        DBG ("IPCConnector: Block cached — hash=" + juce::String (static_cast<int64_t> (key.audioHash)));
     }
-    catch (const zmq::error_t& e)
+    catch (const std::exception& e)
     {
-        DBG ("IPCConnector: ZMQ error - " + juce::String (e.what()));
+        DBG ("IPCConnector: ZMQ error — " + juce::String (e.what()));
         backendConnected.store (false, std::memory_order_release);
     }
+
+#else
+    // ZMQ disabled — no-op
+    juce::ignoreUnused (packetData, key);
+#endif
 }
