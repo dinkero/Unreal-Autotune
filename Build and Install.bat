@@ -69,28 +69,46 @@ if defined ZMQDLL (
 )
 echo. >> "%LOGFILE%"
 
-REM ===== STEP 3: Ensure junction link exists =====
-echo [3/3] Checking VST3 link...
+REM ===== STEP 3: Remove old link, pause for FL rescan, create new link =====
+echo [3/3] Installing VST3 link...
 
 set "SOURCE=%~dp0Builds\VisualStudio2026\x64\Debug\VST3\Unreal Autotune.vst3"
 set "DEST=%ProgramFiles%\Common Files\VST3\Unreal Autotune.vst3"
 
+REM Remove existing link/folder
 if exist "%DEST%" (
-    echo Link exists - done. >> "%LOGFILE%"
-) else (
-    mklink /J "%DEST%" "%SOURCE%" >> "%LOGFILE%" 2>&1
-    if errorlevel 1 (
-        echo LINK FAILED - run as admin >> "%LOGFILE%"
-        goto :done
-    )
-    echo Link created. First time: scan plugins in FL Studio. >> "%LOGFILE%"
-    echo Link created. Scan plugins in FL Studio once.
+    echo Removing old VST3 link... >> "%LOGFILE%"
+    rmdir "%DEST%" 2>nul
+    if exist "%DEST%" rmdir /s /q "%DEST%" 2>nul
+    echo Old link removed. >> "%LOGFILE%"
+
+    echo.
+    echo ========================================
+    echo  Old plugin REMOVED from VST3 folder.
+    echo  Go to FL Studio and RESCAN PLUGINS now
+    echo  so Unreal Autotune disappears from the list.
+    echo ========================================
+    echo.
+    echo Press any key AFTER rescanning in FL Studio...
+    pause
 )
+
+REM Create new junction link
+mklink /J "%DEST%" "%SOURCE%" >> "%LOGFILE%" 2>&1
+if errorlevel 1 (
+    echo LINK FAILED - run as admin >> "%LOGFILE%"
+    goto :done
+)
+echo New link created. >> "%LOGFILE%"
 
 echo. >> "%LOGFILE%"
 echo SUCCESS >> "%LOGFILE%"
 echo.
-echo Done! Remove and re-add plugin in FL Studio mixer to load new version.
+echo ========================================
+echo  New plugin INSTALLED!
+echo  Go to FL Studio and RESCAN PLUGINS
+echo  to load the fresh version.
+echo ========================================
 
 :done
 echo --- End --- >> "%LOGFILE%"
