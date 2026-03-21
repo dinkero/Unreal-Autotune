@@ -66,7 +66,8 @@ UnrealAutotuneAudioProcessor::UnrealAutotuneAudioProcessor()
                        .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
                      #endif
                        ),
-       apvts (*this, nullptr, "PARAMETERS", createParameterLayout())
+       apvts (*this, nullptr, "PARAMETERS", createParameterLayout()),
+       ipcConnector (cacheManager)   // inject AudioCacheManager reference
 #endif
 {
     // Wire up PlaybackStateManager to listen for parameter changes
@@ -117,12 +118,16 @@ void UnrealAutotuneAudioProcessor::prepareToPlay (double sampleRate, int samples
     currentSampleRate = sampleRate;
     ghostDSP.prepare (sampleRate, samplesPerBlock);
     timbreHarvester.prepare (sampleRate, samplesPerBlock);
+
+    const int numCh = juce::jmax (1, getTotalNumInputChannels());
+    ipcConnector.prepare (sampleRate, samplesPerBlock, numCh);
 }
 
 void UnrealAutotuneAudioProcessor::releaseResources()
 {
     ghostDSP.release();
     timbreHarvester.release();
+    ipcConnector.release();
 }
 
 #ifndef JucePlugin_PreferredChannelConfigurations
@@ -230,12 +235,33 @@ void UnrealAutotuneAudioProcessor::processBlock (juce::AudioBuffer<float>& buffe
         }
         else
         {
-            // Cache MISS → fall back to Ghost Render DSP.
+            // Cache MISS → fall back to Ghost Render DSP for instant feedback.
             ghostDSP.process (buffer, retuneSpeed, key, scaleType);
 
-            // cacheResult.needsAIProcessing == true  →
-            // TODO: queue this block for AI rendering via IPCConnector.
-            // ipcConnector.queueForRender (key, buffer);
+            // Queue this block for asynchronous AI rendering.
+            // IPCConnector aggregates blocks lock-free and dispatches
+            // full packets to the Python backend on its worker thread.
+            if (cacheResult.needsAIProcessing)
+            {
+                const float* ch0 = buffer.getReadPointer (0);
+                CacheKey missKey = AudioCacheManager::buildKey (
+                    ch0, N,
+                    120.0, 0);  // simplified — real key built inside processBlock
+
+                // Re-extract playhead for accurate key
+                if (auto* ph = getPlayHead())
+                {
+                    auto pos = ph->getPosition();
+                    if (pos.hasValue())
+                    {
+                        double bpmVal = pos->getBpm().hasValue() ? *pos->getBpm() : 120.0;
+                        int64_t posVal = pos->getTimeInSamples().hasValue() ? *pos->getTimeInSamples() : 0;
+                        missKey = AudioCacheManager::buildKey (ch0, N, bpmVal, posVal);
+                    }
+                }
+
+                ipcConnector.pushBlock (buffer, missKey);
+            }
         }
     }
 }

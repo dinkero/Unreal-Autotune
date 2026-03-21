@@ -18,6 +18,7 @@
 #include "AudioCacheManager.h"
 #include "GhostRenderDSP.h"
 #include "TimbreHarvester.h"
+#include "IPCConnector.h"
 
 //==============================================================================
 class UnrealAutotuneAudioProcessor  : public juce::AudioProcessor
@@ -85,6 +86,7 @@ private:
     AudioCacheManager    cacheManager;
     GhostRenderDSP       ghostDSP;
     TimbreHarvester      timbreHarvester;
+    IPCConnector         ipcConnector;
 
     double currentSampleRate = 44100.0;
 

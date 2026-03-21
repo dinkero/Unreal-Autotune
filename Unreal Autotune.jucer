@@ -28,6 +28,10 @@
             file="Source/TimbreHarvester.cpp"/>
       <FILE id="TH_h" name="TimbreHarvester.h" compile="0" resource="0"
             file="Source/TimbreHarvester.h"/>
+      <FILE id="IPC_cpp" name="IPCConnector.cpp" compile="1" resource="0"
+            file="Source/IPCConnector.cpp"/>
+      <FILE id="IPC_h" name="IPCConnector.h" compile="0" resource="0"
+            file="Source/IPCConnector.h"/>
     </GROUP>
   </MAINGROUP>
   <MODULES>
