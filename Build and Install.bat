@@ -49,6 +49,26 @@ if errorlevel 1 (
 echo Build OK >> "%LOGFILE%"
 echo Build OK!
 
+REM ===== Copy ZMQ DLL to VST3 bundle =====
+echo Copying ZMQ DLL to VST3 bundle... >> "%LOGFILE%"
+set "VST3BIN=%~dp0Builds\VisualStudio2026\x64\Debug\VST3\Unreal Autotune.vst3\Contents\x86_64-win"
+
+REM Try vcpkg first
+set "ZMQDLL="
+for %%f in ("C:\vcpkg\installed\x64-windows\bin\libzmq-*.dll") do set "ZMQDLL=%%f"
+if not defined ZMQDLL for %%f in ("C:\vcpkg\installed\x64-windows\debug\bin\libzmq-*.dll") do set "ZMQDLL=%%f"
+
+if defined ZMQDLL (
+    if exist "%VST3BIN%" (
+        copy /Y "%ZMQDLL%" "%VST3BIN%\" >> "%LOGFILE%" 2>&1
+        echo Copied ZMQ DLL: %ZMQDLL% >> "%LOGFILE%"
+    )
+) else (
+    echo WARNING: libzmq DLL not found in vcpkg. Plugin may fail to load in FL Studio. >> "%LOGFILE%"
+    echo WARNING: libzmq DLL not found. See SETUP_ZMQ.md.
+)
+echo. >> "%LOGFILE%"
+
 REM ===== STEP 3: Ensure junction link exists =====
 echo [3/3] Checking VST3 link...
 
